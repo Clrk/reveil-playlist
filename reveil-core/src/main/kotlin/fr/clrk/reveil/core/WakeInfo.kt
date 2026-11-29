@@ -23,12 +23,11 @@ object WakeInfo {
         NextTrigger.after(alarm, now)?.let { "Réveil dans ${Countdown.between(now, it)}" }
 
     fun next(next: Pair<Alarm, ZonedDateTime>?, now: ZonedDateTime): NextCard {
-        val (alarm, at) = next ?: return NextCard("Aucun réveil prévu", "Touchez + pour en créer un")
-        val detail = listOf("dans ${Countdown.between(now, at)}", alarm.label).filter { it.isNotBlank() }.joinToString(" · ")
-        return NextCard(at.format(day), detail)
+        val (_, at) = next ?: return NextCard("Aucun réveil prévu", "Touchez + pour en créer un")
+        return NextCard(at.format(day), "dans ${Countdown.between(now, at)}")
     }
 
-    fun skipped(alarm: Alarm, zone: ZoneId): String? = alarm.skipped?.let { "Réveil de ${it.atZone(zone).format(day)} sauté" }
+    fun skipped(alarm: Alarm, zone: ZoneId): String? = alarm.skipped?.let { "${it.atZone(zone).format(day)} sauté" }
 
     fun download(state: Download): String = when (state) {
         is Download.Running -> running(state)
@@ -43,7 +42,7 @@ object WakeInfo {
 
     /** The user only needs to know whether the alarm will play offline, not how many tracks are cached. */
     fun offline(cachedTracks: Int): String =
-        if (cachedTracks > 0) "$READY Prête pour le réveil, même hors ligne" else "Sera prête la veille du réveil"
+        if (cachedTracks > 0) "$READY Prête hors ligne" else "Sera prête la veille"
 
     /** Mark that opens a text saying the music is ready, so screens can highlight it. */
     const val READY = "✓"

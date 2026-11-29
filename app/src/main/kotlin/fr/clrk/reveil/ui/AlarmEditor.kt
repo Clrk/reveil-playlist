@@ -14,6 +14,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.compose.ui.Alignment
@@ -54,6 +57,7 @@ private class EditorState(private val initial: Alarm, sharedLink: String, val ti
     var playlist by mutableStateOf(initialChoice(initial, sharedLink))
     var picking by mutableStateOf(false)
     var showingTitles by mutableStateOf(false)
+    var settings by mutableStateOf(false)
     var snooze by mutableStateOf(initial.snoozeMinutes)
     var maxSnoozes by mutableStateOf(initial.maxSnoozes)
     var ramp by mutableStateOf(initial.rampSeconds)
@@ -91,8 +95,8 @@ fun AlarmEditor(
     Layer(gentle::close) {
         Appear(leave) {
             EditorScaffold(if (existing) "Modifier le réveil" else "Nouveau réveil", state, gentle) {
-                EditorForm(state, gentle, now, music, spotify)
-                if (existing) SavedAlarmActions(initial, gentle)
+                EditorForm(state, now, music, spotify)
+                AlarmActions(state, initial.takeIf { existing }, gentle)
             }
         }
     }
@@ -132,67 +136,81 @@ private fun EditorScaffold(title: String, state: EditorState, actions: EditorAct
 @Composable
 private fun EditorForm(
     state: EditorState,
-    actions: EditorActions,
     now: () -> ZonedDateTime,
     music: (String) -> String?,
     spotify: (PlaylistId) -> SpotifyReport?,
 ) {
-    Arrives(order = 0, waits = false) { PlaylistField(state, music, actions, spotify) }
-    Arrives(order = 1) {
+    Arrives(order = 0, waits = false) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            TimeWheel(LocalTime.of(state.time.hour, state.time.minute), state::setTime, Modifier.fillMaxWidth())
+            TimeWheel(LocalTime.of(state.time.hour, state.time.minute), state::setTime, Modifier.fillMaxWidth(), rows = WHEEL_ROWS)
             Text(WakeInfo.announce(state.alarm(), now()).orEmpty(), color = MaterialTheme.colorScheme.primary)
         }
     }
-    Arrives(order = 2) { DayChips(state.days) { state.days = it } }
+    Arrives(order = 1) { DayChips(state.days) { state.days = it } }
+    Arrives(order = 2) { PlaylistField(state, music, spotify) }
     Arrives(order = 3) {
-        OutlinedTextField(state.label, { state.label = it }, Modifier.fillMaxWidth(), label = { Text("Nom") }, singleLine = true)
+        val name: @Composable () -> Unit = { Text("Nom (facultatif)") }
+        OutlinedTextField(state.label, { state.label = it }, Modifier.fillMaxWidth(), label = name, singleLine = true)
     }
-    Arrives(order = 4) {
-        Column {
-            Choices("Montée du volume", RAMP_CHOICES, state.ramp) { state.ramp = it }
-            Choices("Snooze (minutes)", SNOOZE_CHOICES, state.snooze) { state.snooze = it }
-            Choices("Snoozes au maximum", MAX_SNOOZE_CHOICES, state.maxSnoozes) { state.maxSnoozes = it }
-            TextButton(onClick = { actions.test(state.alarm()) }) { Text("Tester le réveil") }
+    Arrives(order = 4) { SettingsLine(state) }
+}
+
+/** Volume, snooze and how many snoozes, in one line; the choices open below. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsLine(state: EditorState) {
+    val line = Modifier.fillMaxWidth().clickable { state.settings = true }.padding(vertical = 14.dp)
+    Row(line, verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Réglages")
+            Text(settings(state.alarm()), color = Night.CAPTION, fontSize = 12.sp)
         }
+        Text("Modifier", color = MaterialTheme.colorScheme.primary)
     }
-}
-
-@Composable
-private fun SavedAlarmActions(alarm: Alarm, actions: EditorActions) {
-    HorizontalDivider()
-    if (alarm.enabled && alarm.repeating && alarm.skipped == null) {
-        TextButton(onClick = { actions.skip(alarm) }) { Text("Sauter le prochain réveil") }
-    }
-    TextButton(onClick = { actions.delete(alarm) }) { Text("Supprimer le réveil", color = MaterialTheme.colorScheme.error) }
-}
-
-@Composable
-private fun PlaylistField(
-    state: EditorState,
-    music: (String) -> String?,
-    actions: EditorActions,
-    spotify: (PlaylistId) -> SpotifyReport?,
-) {
-    Text("Musique du réveil")
-    OutlinedCard(Modifier.fillMaxWidth().clickable { state.picking = true }) {
-        Column(Modifier.padding(horizontal = 12.dp)) {
-            val choice = state.playlist
-            if (choice == null) {
-                Text("Sonnerie du téléphone", Modifier.padding(vertical = 16.dp))
-            } else {
-                MusicSummary(choice, music(choice.id.value))
-                if (choice.id.isSpotify) SpotifyStatus(spotify(choice.id)) { state.showingTitles = true }
+    if (state.settings) {
+        ModalBottomSheet(onDismissRequest = { state.settings = false }) {
+            Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                Choices("Montée du volume", RAMP_CHOICES, state.ramp) { state.ramp = it }
+                Choices("Snooze (minutes)", SNOOZE_CHOICES, state.snooze) { state.snooze = it }
+                Choices("Snoozes au maximum", MAX_SNOOZE_CHOICES, state.maxSnoozes) { state.maxSnoozes = it }
             }
         }
     }
+}
+
+/** Always in sight under the settings: try the alarm and, once saved, skip the next one or delete it. */
+@Composable
+private fun AlarmActions(state: EditorState, saved: Alarm?, actions: EditorActions) {
+    HorizontalDivider()
     FlowRow {
-        TextButton(onClick = { state.picking = true }) { Text(if (state.playlist == null) "Choisir une playlist" else "Changer") }
-        state.playlist?.let { choice ->
-            TextButton(onClick = { state.playlist = null }) { Text("Retirer") }
-            TextButton(onClick = { actions.prefetch(choice.id.value) }) { Text("Préparer maintenant") }
+        TextButton(onClick = { actions.test(state.alarm()) }) { Text("Tester") }
+        saved?.takeIf(::skippable)?.let { TextButton(onClick = { actions.skip(it) }) { Text("Sauter le prochain") } }
+        saved?.let { TextButton(onClick = { actions.delete(it) }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) } }
+    }
+}
+
+private fun skippable(alarm: Alarm) = alarm.enabled && alarm.repeating && alarm.skipped == null
+
+@Composable
+private fun PlaylistField(state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyReport?) {
+    OutlinedCard(Modifier.fillMaxWidth().clickable { state.picking = true }) {
+        Column(Modifier.padding(horizontal = 12.dp)) {
+            val choice = state.playlist
+            if (choice == null) Text("Sonnerie du téléphone", Modifier.padding(vertical = 16.dp)) else Music(choice, state, music, spotify)
         }
     }
+    Row {
+        TextButton(onClick = { state.picking = true }) { Text(if (state.playlist == null) "Choisir une playlist" else "Changer") }
+        if (state.playlist != null) TextButton(onClick = { state.playlist = null }) { Text("Sonnerie du téléphone") }
+    }
+}
+
+/** The chosen playlist; a Spotify one says how its check goes instead of « Prête » while it runs. */
+@Composable
+private fun Music(choice: PlaylistChoice, state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyReport?) {
+    val report = spotify(choice.id).takeIf { choice.id.isSpotify }
+    MusicSummary(choice, music(choice.id.value).takeUnless { report?.checking == true })
+    if (choice.id.isSpotify) SpotifyStatus(report) { state.showingTitles = true }
 }
 
 @Composable
@@ -209,7 +227,7 @@ private fun initialChoice(alarm: Alarm, sharedLink: String): PlaylistChoice? {
 
 @Composable
 private fun <T> Choices(title: String, choices: List<Pair<T, String>>, selected: T, onPick: (T) -> Unit) {
-    Text(title)
+    Text(title, Modifier.padding(top = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         choices.forEach { (value, label) -> FilterChip(selected == value, { onPick(value) }, label = { Text(label) }) }
     }
@@ -217,12 +235,14 @@ private fun <T> Choices(title: String, choices: List<Pair<T, String>>, selected:
 
 @Composable
 private fun DayChips(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
         DayOfWeek.entries.forEach { day ->
             FilterChip(day in days, { onChange(Recurrence.toggle(days, day)) }, label = { Text(Recurrence.letter(day)) })
         }
     }
 }
+
+private const val WHEEL_ROWS = 3
 
 /** Where the cover sits in the full editor. */
 const val EDITOR = "editor"

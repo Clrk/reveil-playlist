@@ -25,12 +25,8 @@ Fonctionnalité: Savoir quand et avec quoi le réveil sonnera
     Quand je désactive l'alarme "Boulot"
     Alors on ne m'annonce rien pour l'alarme "Boulot"
 
-  Scénario: La carte du prochain réveil donne le jour, le délai et le nom
+  Scénario: La carte du prochain réveil donne le jour et le délai, le nom est déjà sur l'alarme
     Soit l'alarme "Boulot" à "07:00" répétée "mar"
-    Alors la carte du prochain réveil affiche "mar. 07:00" et "dans 8 h 12 min · Boulot"
-
-  Scénario: Une alarme sans nom n'ajoute rien après le délai
-    Soit l'alarme "" à "07:00" répétée "mar"
     Alors la carte du prochain réveil affiche "mar. 07:00" et "dans 8 h 12 min"
 
   Scénario: Sans alarme active, la carte l'indique
@@ -39,17 +35,17 @@ Fonctionnalité: Savoir quand et avec quoi le réveil sonnera
   Scénario: Une playlist dont la musique est en cache est prête, sans détail technique
     Soit l'alarme "Boulot" à "07:00" répétée "mar" avec la playlist "PLchill" nommée "Chill matin"
     Quand "15" titres de sa playlist sont téléchargés
-    Alors l'alarme "Boulot" indique "✓ Prête pour le réveil, même hors ligne"
+    Alors l'alarme "Boulot" indique "✓ Prête hors ligne"
 
   Scénario: Un seul titre en cache suffit pour être prêt
     Soit l'alarme "Boulot" à "07:00" répétée "mar" avec la playlist "PLchill" nommée "Chill matin"
     Quand "1" titres de sa playlist sont téléchargés
-    Alors l'alarme "Boulot" indique "✓ Prête pour le réveil, même hors ligne"
+    Alors l'alarme "Boulot" indique "✓ Prête hors ligne"
 
   Scénario: Rien en cache, on prévient que ce sera prêt la veille
     Soit l'alarme "Boulot" à "07:00" répétée "mar" avec la playlist "PLchill" nommée "Chill matin"
     Quand "0" titres de sa playlist sont téléchargés
-    Alors l'alarme "Boulot" indique "Sera prête la veille du réveil"
+    Alors l'alarme "Boulot" indique "Sera prête la veille"
 
   Scénario: Une alarme sans playlist n'a pas d'état hors ligne
     Soit l'alarme "Boulot" à "07:00" répétée "mar"

@@ -26,7 +26,7 @@ Fonctionnalité: Rappel avant le réveil et réveil sauté
     Quand je saute le prochain réveil de l'alarme "Boulot"
     Alors l'alarme "Boulot" est programmée pour le "2026-11-17 07:30"
     Et le rappel de l'alarme "Boulot" est programmé pour le "2026-11-17 06:30"
-    Et l'alarme "Boulot" indique "Réveil de lun. 07:30 sauté"
+    Et l'alarme "Boulot" indique "lun. 07:30 sauté"
     Et le prochain réveil est "Boulot" le "2026-11-17 07:30"
 
   Scénario: Le saut ne concerne qu'une seule fois

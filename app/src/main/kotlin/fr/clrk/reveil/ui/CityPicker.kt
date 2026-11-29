@@ -72,7 +72,7 @@ private fun CityContent(ui: CityUi, onQuery: (String) -> Unit, onPick: (Place) -
         Text("✕", Modifier.padding(vertical = 16.dp).clickable(onClick = onClose), color = Night.CREAM, fontSize = 18.sp)
         Text("Météo du matin", Modifier.reveal(0), fontSize = 30.sp, fontWeight = FontWeight.ExtraLight)
         Text(
-            "La lumière de la sonnerie suit le temps qu'il fera. Indiquez une ville une fois, rien ne quitte le téléphone à part ce nom.",
+            "La lumière du réveil suit la météo. Seul le nom de la ville quitte le téléphone.",
             Modifier.padding(top = 8.dp).reveal(1), color = Night.CAPTION, fontSize = 14.sp,
         )
         ui.current?.let {

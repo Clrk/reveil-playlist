@@ -23,11 +23,11 @@ data class PickerUi(
 enum class MusicService(val label: String, val pitch: String) {
     YOUTUBE(
         "YouTube Music",
-        "Connectez-vous une fois à YouTube Music pour voir vos playlists, même privées, et vos titres « J'aime ». Pas besoin d'abonnement.",
+        "Vos playlists, même privées, et vos titres « J'aime ». Sans abonnement, la session reste sur ce téléphone.",
     ),
     SPOTIFY(
         "Spotify",
-        "Connectez-vous une fois à Spotify pour voir vos playlists, même privées, et vos titres likés. Pas besoin d'abonnement.",
+        "Vos playlists, même privées, et vos titres likés. Lues via YouTube Music, sans abonnement.",
     ),
 }
 

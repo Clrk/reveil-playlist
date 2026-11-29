@@ -66,7 +66,7 @@ fun SlideToStop(onProgress: (Float) -> Unit = {}, onStop: () -> Unit) {
         contentAlignment = Alignment.CenterStart,
     ) {
         val max = with(LocalDensity.current) { (maxWidth - THUMB - 8.dp).toPx() }
-        Text("arrêter  →", Modifier.align(Alignment.Center), style = MaterialTheme.typography.titleMedium)
+        Text("Arrêter  →", Modifier.align(Alignment.Center), style = MaterialTheme.typography.titleMedium)
         LaunchedEffect(max) { snapshotFlow { position.floatValue / max }.collect(onProgress) }
         Thumb(position, max, onStop)
     }

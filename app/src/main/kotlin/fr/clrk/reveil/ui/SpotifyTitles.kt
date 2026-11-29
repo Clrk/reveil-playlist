@@ -50,8 +50,7 @@ fun SpotifyResult(choice: PlaylistChoice, onPick: (PlaylistChoice) -> Unit) {
         PlaylistRow(choice)
         SpotifyTag()
         Text(
-            "Nous vérifierons que chaque titre existe sur YouTube Music. " +
-                "Seuls quelques-uns sont téléchargés chaque soir pour le réveil.",
+            "Lue via YouTube Music : les titres absents sont ignorés.",
             color = Night.CAPTION, style = MaterialTheme.typography.bodyMedium,
         )
         Button(onClick = { onPick(choice) }, Modifier.fillMaxWidth()) { Text("Choisir cette playlist") }
@@ -62,17 +61,15 @@ fun SpotifyResult(choice: PlaylistChoice, onPick: (PlaylistChoice) -> Unit) {
 @Composable
 fun SpotifyStatus(report: SpotifyReport?, onShow: () -> Unit) {
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SpotifyTag("DEPUIS SPOTIFY")
         report?.let { Text(checkLine(it), fontSize = 13.sp, color = Night.EMBER) }
-        Text("Relue chaque soir : les titres ajoutés sur Spotify suivent.", fontSize = 12.sp, color = Night.CAPTION)
         if (report != null) {
-            Text("Voir les titres", Modifier.clickable(onClick = onShow).padding(vertical = 4.dp), fontSize = 14.sp, color = Night.EMBER)
+            Text("Voir les titres", Modifier.clickable(onClick = onShow).padding(vertical = 14.dp), fontSize = 14.sp, color = Night.EMBER)
         }
     }
 }
 
 private fun checkLine(report: SpotifyReport) =
-    if (report.checking) "Vérification : ${report.summary}" else "${report.summary} sur YouTube Music"
+    if (report.checking) "Spotify · vérification : ${report.summary}" else "Spotify · ${report.summary}"
 
 /** Each title of a Spotify playlist and whether YouTube Music has it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -91,7 +88,7 @@ fun SpotifyTitlesScreen(choice: PlaylistChoice, report: SpotifyReport, onClose: 
             items(report.titles) { TitleLine(it) }
             item {
                 Text(
-                    "Les titres introuvables sont simplement ignorés.",
+                    "Les titres introuvables sont ignorés. Relue chaque soir : les ajouts Spotify suivent.",
                     Modifier.padding(vertical = 16.dp), fontSize = 12.sp, color = Night.DIM,
                 )
             }

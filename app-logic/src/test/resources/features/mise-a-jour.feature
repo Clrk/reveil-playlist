@@ -62,7 +62,7 @@ Fonctionnalité: Mise à jour depuis GitHub
   Scénario: Le fichier téléchargé s'ouvre pour l'installer
     Soit la nouvelle version "0.9.12"
     Quand le téléchargement est terminé
-    Alors le bandeau dit "Version 0.9.12 prête à installer" avec le bouton "Ouvrir"
+    Alors le bandeau dit "Version 0.9.12 prête" avec le bouton "Ouvrir"
 
   Scénario: Un téléchargement raté se relance
     Soit la nouvelle version "0.9.12"

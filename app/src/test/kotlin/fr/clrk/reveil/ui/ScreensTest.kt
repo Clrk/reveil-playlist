@@ -32,9 +32,9 @@ class ScreensTest {
     private val boulot = Alarm("1", LocalTime.of(7, 0), weekdays, "Boulot", playlistId = "PLchill", playlistTitle = "Chill matin")
     private val weekend = Alarm("2", LocalTime.of(9, 30), setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY), "Week-end", enabled = false)
 
-    private val next = WakeInfo.NextCard("lun. 07:00", "dans 8 h 12 min · Boulot")
+    private val next = WakeInfo.NextCard("lun. 07:00", "dans 8 h 12 min")
     private val sunday = ZonedDateTime.of(2026, 11, 15, 22, 48, 0, 0, ZoneId.of("Europe/Paris"))
-    private val ready = mapOf("1" to "✓ Prête pour le réveil, même hors ligne")
+    private val ready = mapOf("1" to "✓ Prête hors ligne")
 
     private val matin = WeatherLine("Claix", HalfDay(Sky.CLEAR, 4))
 
@@ -66,7 +66,7 @@ class ScreensTest {
 
     @Test
     fun listeNomLong() = shot {
-        val long = WakeInfo.NextCard("lun. 07:00", "dans 8 h 12 min · Aller au travail en passant par la boulangerie")
+        val long = WakeInfo.NextCard("lun. 07:00", "dans 8 h 12 min")
         AlarmListScreen(ListUi(listOf(boulot, weekend), long, offline = ready, weather = matin), noListEvents)
     }
 
@@ -94,7 +94,7 @@ class ScreensTest {
 
     @Test
     fun edition() = shot {
-        AlarmEditor(boulot, "", noActions, existing = true, now = { sunday }) { "✓ Prête pour le réveil, même hors ligne" }
+        AlarmEditor(boulot, "", noActions, existing = true, now = { sunday }) { "✓ Prête hors ligne" }
     }
 
     @Test
@@ -107,8 +107,8 @@ class ScreensTest {
 
     @Test
     fun listeSaut() = shot {
-        val ui = ListUi(listOf(boulot, weekend), WakeInfo.NextCard("mar. 07:00", "dans 1 j 8 h · Boulot"), offline = ready)
-        AlarmListScreen(ui.copy(skipped = mapOf("1" to "Réveil de lun. 07:00 sauté")), noListEvents)
+        val ui = ListUi(listOf(boulot, weekend), WakeInfo.NextCard("mar. 07:00", "dans 1 j 8 h"), offline = ready)
+        AlarmListScreen(ui.copy(skipped = mapOf("1" to "lun. 07:00 sauté")), noListEvents)
     }
 
     private val found = SearchResult.Found(
@@ -195,7 +195,7 @@ class ScreensTest {
     @Test
     fun editionSpotify() = shot {
         AlarmEditor(spotifyAlarm, "", noActions, existing = true, now = { sunday }, spotify = { spotifyReport }) {
-            "✓ Prête pour le réveil, même hors ligne"
+            "✓ Prête hors ligne"
         }
     }
 
@@ -210,13 +210,13 @@ class ScreensTest {
 
     @Test
     fun listeAvertissement() = shot {
-        val warning = "L'économie de batterie peut empêcher de préparer les musiques hors ligne" to {}
+        val warning = "La batterie peut bloquer la préparation de nuit" to {}
         AlarmListScreen(ListUi(listOf(boulot, weekend), next, listOf(warning), ready), noListEvents)
     }
 
     @Test
     fun listeAnnonce() = shot {
-        val ui = ListUi(listOf(boulot, weekend), next, offline = mapOf("1" to "Sera prête la veille du réveil"))
+        val ui = ListUi(listOf(boulot, weekend), next, offline = mapOf("1" to "Sera prête la veille"))
         AlarmListScreen(ui.copy(announcement = "Réveil dans 8 h 12 min"), noListEvents)
     }
 
@@ -228,9 +228,9 @@ class ScreensTest {
     @Test
     fun accueil() = shot {
         val steps = listOf(
-            PermissionStep("Notifications", "Pour sonner, et vous rappeler le réveil une heure avant.", "", true) {},
-            PermissionStep("Plein écran", "Pour afficher le réveil par-dessus l'écran verrouillé.", "", false) {},
-            PermissionStep("Batterie", "Pour préparer vos morceaux la veille, téléphone en veille.", "", false) {},
+            PermissionStep("Notifications", "Pour sonner, et vous prévenir une heure avant.", "", true) {},
+            PermissionStep("Plein écran", "Pour s'afficher sur l'écran verrouillé.", "", false) {},
+            PermissionStep("Batterie", "Pour préparer la musique pendant la nuit.", "", false) {},
         )
         OnboardingScreen(steps, null, {}) {}
     }

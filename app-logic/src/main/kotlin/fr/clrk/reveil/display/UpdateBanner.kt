@@ -14,7 +14,7 @@ data class UpdateBanner(val text: String, val button: String?) {
         fun of(version: String, download: Download?) = when (download) {
             null -> UpdateBanner("Nouvelle version $version disponible", "Installer")
             is Download.Running -> UpdateBanner("Téléchargement de la version $version${progress(download)}", null)
-            Download.Done -> UpdateBanner("Version $version prête à installer", "Ouvrir")
+            Download.Done -> UpdateBanner("Version $version prête", "Ouvrir")
             Download.Failed -> UpdateBanner("Le téléchargement de la version $version a échoué", "Réessayer")
         }
 

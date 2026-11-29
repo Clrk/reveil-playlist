@@ -25,16 +25,16 @@ import java.time.LocalTime
 
 /** Hours and minutes on two wheels, thin digits, the minutes in ember as on the ring screen. */
 @Composable
-fun TimeWheel(time: LocalTime, onChange: (LocalTime) -> Unit, modifier: Modifier = Modifier) {
+fun TimeWheel(time: LocalTime, onChange: (LocalTime) -> Unit, modifier: Modifier = Modifier, rows: Int = VISIBLE) {
     Row(modifier, horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Wheel(HOURS, time.hour, Night.CREAM) { onChange(time.withHour(it)) }
+        Wheel(HOURS, time.hour, Night.CREAM, rows) { onChange(time.withHour(it)) }
         Text(":", Modifier.width(30.dp), color = Night.DIM, fontSize = 70.sp, fontWeight = FontWeight.Thin)
-        Wheel(MINUTES, time.minute, Night.EMBER) { onChange(time.withMinute(it)) }
+        Wheel(MINUTES, time.minute, Night.EMBER, rows) { onChange(time.withMinute(it)) }
     }
 }
 
 @Composable
-private fun Wheel(count: Int, value: Int, color: Color, onChange: (Int) -> Unit) {
+private fun Wheel(count: Int, value: Int, color: Color, rows: Int, onChange: (Int) -> Unit) {
     val start = remember { LAPS / 2 * count + value }
     val state = rememberLazyListState(start)
     val centre by remember { derivedStateOf { state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > HALF_PX) 1 else 0 } }
@@ -42,8 +42,8 @@ private fun Wheel(count: Int, value: Int, color: Color, onChange: (Int) -> Unit)
         if (!state.isScrollInProgress) onChange(state.firstVisibleItemIndex % count)
     }
     LazyColumn(
-        Modifier.height(ROW * VISIBLE).width(120.dp), state = state, flingBehavior = rememberSnapFlingBehavior(state),
-        contentPadding = PaddingValues(vertical = ROW * (VISIBLE / 2)), horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier.height(ROW * rows).width(120.dp), state = state, flingBehavior = rememberSnapFlingBehavior(state),
+        contentPadding = PaddingValues(vertical = ROW * (rows / 2)), horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         items(count * LAPS) { i ->
             val on = i == centre

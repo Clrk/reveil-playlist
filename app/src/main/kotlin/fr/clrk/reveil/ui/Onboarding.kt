@@ -27,7 +27,7 @@ fun OnboardingScreen(steps: List<PermissionStep>, city: String?, onWeather: () -
         Column(Modifier.padding(horizontal = 24.dp).weight(1f).verticalScroll(rememberScrollState())) {
             Text("Bonsoir.", Modifier.reveal(1), fontSize = 40.sp, fontWeight = FontWeight.ExtraLight)
             Text(
-                "Pour que la musique vous réveille à coup sûr, Android doit autoriser ${count(steps.size)} choses.",
+                "${count(steps.size).replaceFirstChar(Char::uppercase)} autorisations pour sonner à coup sûr.",
                 Modifier.padding(top = 8.dp, bottom = 12.dp).reveal(2), color = Night.CAPTION, fontSize = 14.sp,
             )
             steps.forEachIndexed { i, step -> Line(step.title, step.why, if (step.granted) null else "Autoriser", step.fix, order = 3 + i) }

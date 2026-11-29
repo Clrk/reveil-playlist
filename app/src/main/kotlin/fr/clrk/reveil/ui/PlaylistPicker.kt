@@ -138,7 +138,7 @@ fun PlaylistPickerScreen(ui: PickerUi, events: PickerEvents) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Quelle playlist demain ?") },
+                title = { Text("Quelle playlist ?") },
                 navigationIcon = { IconButton(onClick = events::close) { Icon(Icons.Default.ArrowBack, "Retour") } },
             )
         },
@@ -219,12 +219,7 @@ private fun SignInCard(service: MusicService, events: PickerEvents) {
             val title = if (spotify) "Retrouvez vos playlists Spotify" else "Retrouvez vos playlists"
             Text(title, style = MaterialTheme.typography.titleMedium)
             Text(service.pitch)
-            if (spotify) Text("Les titres seront joués depuis YouTube Music.")
             Button(onClick = events::signIn) { Text("Se connecter à ${service.label}") }
-            Text(
-                "La session reste sur ce téléphone.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -232,10 +227,7 @@ private fun SignInCard(service: MusicService, events: PickerEvents) {
 @Composable
 private fun Results(result: SearchResult, onPick: (PlaylistChoice) -> Unit) {
     when (result) {
-        SearchResult.Idle -> Hint(
-            "Cherchez une playlist YouTube Music par nom d'artiste, de genre ou d'ambiance. " +
-                "Vous pouvez aussi coller le lien d'une playlist Spotify publique.",
-        )
+        SearchResult.Idle -> Hint("Le lien d'une playlist YouTube Music ou Spotify marche aussi.")
         is SearchResult.Message -> Hint(result.text)
         is SearchResult.Found -> FoundOrSpotify(result.playlists, onPick)
     }
