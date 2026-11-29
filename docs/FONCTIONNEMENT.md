@@ -18,7 +18,7 @@ L'heure, les jours, puis la playlist. Le récapitulatif dit dans combien de temp
 
 Connectez votre compte YouTube Music pour retrouver vos playlists, ou cherchez-en une. Un lien collé ou partagé depuis l'app YouTube Music fonctionne aussi.
 
-Une playlist Spotify ? Collez son lien de partage dans « Chercher ». La playlist doit être publique. L'app lit ses 100 premiers titres, sans compte Spotify, et vérifie que chacun existe sur YouTube Music. « Voir les titres » montre ceux retrouvés. Les titres introuvables sont ignorés. La liste est relue chaque soir.
+Une playlist Spotify ? Dans « Mes playlists », touchez « Spotify » et connectez-vous : vos playlists, même privées, et vos titres likés apparaissent. Sans compte, collez le lien d'une playlist publique dans « Chercher » (100 premiers titres). L'app vérifie que chaque titre existe sur YouTube Music. « Voir les titres » montre ceux retrouvés. Les titres introuvables sont ignorés. La liste est relue chaque soir.
 
 La pochette choisie voyage d'un écran à l'autre jusqu'à sa place dans la liste.
 

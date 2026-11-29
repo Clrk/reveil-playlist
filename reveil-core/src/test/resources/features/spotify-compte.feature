@@ -1,0 +1,57 @@
+# language: fr
+Fonctionnalité: Retrouver ses playlists Spotify en se connectant
+
+  Contexte:
+    Soit je suis connecté à Spotify
+
+  Scénario: Mes playlists Spotify, avec les titres likés en premier
+    Soit ma bibliothèque Spotify contient "Morning Acoustic" de "Thibault" avec 62 titres
+    Et elle contient "Discover Weekly" de "Spotify" avec 30 titres
+    Et j'ai liké 214 titres
+    Quand j'ouvre mes playlists Spotify
+    Alors on me propose "Titres likés, Morning Acoustic, Discover Weekly"
+    Et "Titres likés" compte 214 titres
+    Et "Morning Acoustic" compte 62 titres
+
+  Scénario: Une grande bibliothèque est lue en entier, page après page
+    Soit ma bibliothèque Spotify contient 120 playlists
+    Quand j'ouvre mes playlists Spotify
+    Alors on me propose 121 playlists
+
+  Scénario: Une playlist privée se lit avec le compte
+    Soit ma playlist privée contient "Babydoll" de "Jamie Miller" et "Holocene" de "Bon Iver"
+    Quand le réveil lit ma playlist privée
+    Alors les titres lus sont "Babydoll · Jamie Miller" puis "Holocene · Bon Iver"
+
+  Scénario: Une longue playlist est lue page après page
+    Soit ma playlist privée contient 130 titres
+    Quand le réveil lit ma playlist privée
+    Alors 130 titres sont lus
+
+  Scénario: Les titres likés se lisent comme une playlist
+    Soit j'ai liké "Bloom" de "The Paper Kites"
+    Quand le réveil lit mes titres likés
+    Alors les titres lus sont "Bloom · The Paper Kites"
+
+  Scénario: Les épisodes, et les titres retirés de Spotify, sont ignorés
+    Soit ma playlist privée contient "Babydoll" de "Jamie Miller", un épisode et un titre retiré
+    Quand le réveil lit ma playlist privée
+    Alors les titres lus sont "Babydoll · Jamie Miller"
+
+  Scénario: L'ancienne forme des réponses de Spotify est encore comprise
+    Soit Spotify répond à l'ancienne façon
+    Et ma playlist privée contient "Babydoll" de "Jamie Miller" et "Holocene" de "Bon Iver"
+    Quand le réveil lit ma playlist privée
+    Alors les titres lus sont "Babydoll · Jamie Miller" puis "Holocene · Bon Iver"
+
+  Scénario: Si le compte ne répond plus, une playlist publique se lit encore par sa page
+    Soit la connexion à Spotify ne marche plus
+    Et la page publique de la playlist contient "Holocene" de "Bon Iver"
+    Quand le réveil lit la playlist publique
+    Alors les titres lus sont "Holocene · Bon Iver"
+
+  Scénario: Sans connexion, une playlist publique se lit par sa page
+    Soit je ne suis pas connecté à Spotify
+    Et la page publique de la playlist contient "Holocene" de "Bon Iver"
+    Quand le réveil lit la playlist publique
+    Alors les titres lus sont "Holocene · Bon Iver"

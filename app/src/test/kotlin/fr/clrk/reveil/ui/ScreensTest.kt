@@ -123,6 +123,7 @@ class ScreensTest {
     private val noPickerEvents = object : PickerEvents {
         override fun query(text: String) = Unit
         override fun tab(tab: PickerTab) = Unit
+        override fun source(source: MusicService) = Unit
         override fun pick(choice: PlaylistChoice) = Unit
         override fun signIn() = Unit
         override fun signOut() = Unit
@@ -142,6 +143,19 @@ class ScreensTest {
 
     @Test
     fun mesPlaylists() = picker(PickerUi(library = LibraryUi.Loaded(mine)))
+
+    private val mySpotify = listOf(
+        PlaylistChoice(PlaylistId("sp_liked"), "Titres likés", "Vous sur Spotify", 214),
+        PlaylistChoice(PlaylistId("sp_37i9dQZF1DXcBWIGoYBM5M"), "Morning Acoustic", "Thibault sur Spotify", 62),
+        PlaylistChoice(PlaylistId("sp_37i9dQZEVXcJZyENOWUFo7"), "Discover Weekly", "Spotify", 30),
+        PlaylistChoice(PlaylistId("sp_4rOoJ6Egrf8K2IrywzwOMk"), "Road trip 2025", "Thibault sur Spotify", 48),
+    )
+
+    @Test
+    fun mesPlaylistsSpotifyNonConnecte() = picker(PickerUi(source = MusicService.SPOTIFY))
+
+    @Test
+    fun mesPlaylistsSpotify() = picker(PickerUi(source = MusicService.SPOTIFY, spotify = LibraryUi.Loaded(mySpotify)))
 
     @Test
     fun rechercheVide() = picker(PickerUi(tab = PickerTab.SEARCH))

@@ -17,12 +17,14 @@ import fr.clrk.reveil.core.SpotifyMatching
 import fr.clrk.reveil.core.SpotifyMemory
 import fr.clrk.reveil.core.SpotifyTitles
 import fr.clrk.reveil.core.WithSpotify
+import fr.clrk.reveil.core.spotifySource
 import fr.clrk.reveil.core.StreamResolver
 import fr.clrk.reveil.music.AudioResolver
 import fr.clrk.reveil.music.HealthStore
 import fr.clrk.reveil.music.NewPipePlaylistSource
 import fr.clrk.reveil.music.NewPipeTrackSearch
 import fr.clrk.reveil.music.PrefetchScheduler
+import fr.clrk.reveil.music.SpotifyAccount
 import fr.clrk.reveil.music.SpotifyChecks
 import fr.clrk.reveil.music.YouTube
 import fr.clrk.reveil.music.YouTubeHealth
@@ -42,10 +44,13 @@ class ReveilApp : Application(), RingHost {
     /** Each Spotify title checked once on YouTube Music, the answers kept on the phone. */
     val spotifyTitles by lazy { SpotifyTitles(SpotifyMemory(FileTextStore(File(noBackupFilesDir, "spotify.json"))), NewPipeTrackSearch) }
 
-    /** Spotify playlists from their public page; YouTube ones with the signed-in account first, then NewPipe. */
+    /**
+     * Spotify playlists with the signed-in account, else from their public page;
+     * YouTube ones with the signed-in account first, then NewPipe.
+     */
     override val playlists: PlaylistSource
         get() = WithSpotify(
-            SpotifyWeb.playlists, spotifyTitles,
+            spotifySource(SpotifyAccount(this).library(), SpotifyWeb.playlists), spotifyTitles,
             FallbackPlaylistSource(YtMusicAccount(this), NewPipePlaylistSource()), SpotifyChecks::publish,
         )
 

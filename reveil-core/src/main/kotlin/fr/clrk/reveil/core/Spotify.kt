@@ -20,8 +20,10 @@ data class SpotifyPlaylist(val title: String, val owner: String, val cover: Stri
  * Spotify playlists, read from their public page (the embed player, no account, first 100 titles).
  * Each title becomes a track with a `sp_` id and a « Titre · Artiste » title, checked on YouTube Music by [SpotifyTitles].
  */
-class SpotifyPlaylists(private val web: WebPage) {
+class SpotifyPlaylists(private val web: WebPage) : PlaylistSource {
     fun read(id: PlaylistId): SpotifyPlaylist? = SpotifyPage.parse(web.get(id.url))
+
+    override fun tracks(id: PlaylistId): List<Track> = read(id)?.tracks ?: throw NoSuchElementException("Playlist Spotify illisible")
 
     /** What the picker shows for a pasted link. */
     fun choice(id: PlaylistId): SearchResult {
@@ -66,7 +68,7 @@ internal object SpotifyPage {
 
 /** Spotify playlists are read from Spotify; every other playlist from [others]. */
 class WithSpotify(
-    private val spotify: SpotifyPlaylists,
+    private val spotify: PlaylistSource,
     private val titles: SpotifyTitles,
     private val others: PlaylistSource,
     private val progress: (PlaylistId, SpotifyReport) -> Unit = { _, _ -> },
@@ -75,8 +77,7 @@ class WithSpotify(
 
     /** Reads the playlist, then checks its new titles on YouTube Music; titles missing there are left out. */
     private fun spotifyTracks(id: PlaylistId): List<Track> {
-        val tracks = spotify.read(id)?.tracks ?: throw NoSuchElementException("Playlist Spotify illisible")
-        return titles.check(id, tracks) { progress(id, it) }
+        return titles.check(id, spotify.tracks(id)) { progress(id, it) }
     }
 }
 
