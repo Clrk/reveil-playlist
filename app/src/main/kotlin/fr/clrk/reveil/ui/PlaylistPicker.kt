@@ -119,7 +119,7 @@ private class Accounts(private val youtube: YtMusicAccount, private val spotify:
     suspend fun load(service: MusicService): LibraryUi = withContext(Dispatchers.IO) {
         runCatching { if (service == MusicService.SPOTIFY) requireNotNull(spotify.library()).playlists() else youtube.library() }.fold(
             { LibraryUi.Loaded(it) },
-            { LibraryUi.Failed("Impossible de lire votre bibliothèque ${service.label}. Reconnectez-vous ou réessayez.") },
+            { LibraryUi.Failed("Impossible de lire votre bibliothèque ${service.label} (${it.message}). Réessayez.") },
         )
     }
 }

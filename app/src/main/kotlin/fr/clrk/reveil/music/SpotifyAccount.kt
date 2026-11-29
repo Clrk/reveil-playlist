@@ -58,7 +58,8 @@ class SpotifyAccount(private val context: Context) {
 
     private fun bearer(): String {
         token?.takeIf { it.second > System.currentTimeMillis() }?.let { return it.first }
-        val fresh = runBlocking { withContext(Dispatchers.Main) { withTimeout(TIMEOUT_MS) { capture() } } }
+        val fresh = runCatching { runBlocking { withContext(Dispatchers.Main) { withTimeout(TIMEOUT_MS) { capture() } } } }
+            .getOrElse { throw IOException("le lecteur Spotify n'a pas donné d'accès", it) }
         token = fresh to System.currentTimeMillis() + KEEP_MS
         return fresh
     }
@@ -101,7 +102,7 @@ class SpotifyAccount(private val context: Context) {
         const val COOKIE = "sp_dc"
         const val PLAYER = "https://open.spotify.com"
         const val BRIDGE = "ReveilSpotify"
-        const val TIMEOUT_MS = 30_000L
+        const val TIMEOUT_MS = 45_000L
         const val KEEP_MS = 30 * 60_000L
         const val UNAUTHORIZED = 401
         const val DESKTOP = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
@@ -119,8 +120,20 @@ class SpotifyAccount(private val context: Context) {
               var f = window.fetch;
               window.fetch = function (input, init) {
                 try { pick(init && init.headers); if (input && input.headers) pick(input.headers); } catch (e) {}
-                return f.apply(this, arguments);
+                var url = String((input && input.url) || input);
+                var answer = f.apply(this, arguments);
+                if (url.indexOf('/api/token') >= 0) answer.then(function (r) {
+                  r.clone().json().then(function (j) { if (j && j.accessToken) send('Bearer ' + j.accessToken); }).catch(function () {});
+                }).catch(function () {});
+                return answer;
               };
+              ['set', 'append'].forEach(function (m) {
+                var o = Headers.prototype[m];
+                Headers.prototype[m] = function (k, v) {
+                  if (String(k).toLowerCase() === 'authorization') send(v);
+                  return o.apply(this, arguments);
+                };
+              });
               var s = XMLHttpRequest.prototype.setRequestHeader;
               XMLHttpRequest.prototype.setRequestHeader = function (k, v) {
                 if (String(k).toLowerCase() === 'authorization') send(v);
