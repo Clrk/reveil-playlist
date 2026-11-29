@@ -16,7 +16,11 @@ L'heure, les jours, puis la playlist. Le récapitulatif dit dans combien de temp
 
 ## 2. Choisir la playlist
 
-Connectez votre compte YouTube Music pour retrouver vos playlists, ou cherchez-en une. Un lien collé ou partagé depuis l'app YouTube Music fonctionne aussi. La pochette choisie voyage d'un écran à l'autre jusqu'à sa place dans la liste.
+Connectez votre compte YouTube Music pour retrouver vos playlists, ou cherchez-en une. Un lien collé ou partagé depuis l'app YouTube Music fonctionne aussi.
+
+Une playlist Spotify ? Collez son lien de partage dans « Chercher ». La playlist doit être publique. L'app lit ses 100 premiers titres, sans compte Spotify, et joue chaque titre depuis YouTube Music. Un titre introuvable est sauté.
+
+La pochette choisie voyage d'un écran à l'autre jusqu'à sa place dans la liste.
 
 <p align="center">
   <img src="playlists.png" width="200" alt="Mes playlists">

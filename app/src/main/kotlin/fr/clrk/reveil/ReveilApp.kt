@@ -13,10 +13,13 @@ import fr.clrk.reveil.core.AlarmRepository
 import fr.clrk.reveil.core.AlarmService
 import fr.clrk.reveil.core.FallbackPlaylistSource
 import fr.clrk.reveil.core.PlaylistSource
+import fr.clrk.reveil.core.SpotifyMatching
+import fr.clrk.reveil.core.WithSpotify
 import fr.clrk.reveil.core.StreamResolver
 import fr.clrk.reveil.music.AudioResolver
 import fr.clrk.reveil.music.HealthStore
 import fr.clrk.reveil.music.NewPipePlaylistSource
+import fr.clrk.reveil.music.NewPipeTrackSearch
 import fr.clrk.reveil.music.PrefetchScheduler
 import fr.clrk.reveil.music.YouTube
 import fr.clrk.reveil.music.YouTubeHealth
@@ -33,9 +36,13 @@ class ReveilApp : Application(), RingHost {
     override lateinit var alarms: AlarmService
         private set
 
-    /** The signed-in account first, then NewPipe without account. */
-    override val playlists: PlaylistSource get() = FallbackPlaylistSource(YtMusicAccount(this), NewPipePlaylistSource())
-    override val streams: StreamResolver = AudioResolver
+    /** Spotify playlists from their public page; YouTube ones with the signed-in account first, then NewPipe. */
+    override val playlists: PlaylistSource
+        get() = WithSpotify(SpotifyWeb.playlists, FallbackPlaylistSource(YtMusicAccount(this), NewPipePlaylistSource()))
+
+    /** Spotify titles are played from the first YouTube Music song found for them. */
+    private val matching = SpotifyMatching(NewPipeTrackSearch, AudioResolver)
+    override val streams: StreamResolver = matching
     override val downloads get() = Http.audio
     override val ringScreen = RingActivity::class.java
     override val homeScreen = MainActivity::class.java
@@ -58,7 +65,7 @@ class ReveilApp : Application(), RingHost {
     /** The evening download also fetches tomorrow's weather. */
     override fun beforePrefetch() = WeatherRepository(this).refresh()
 
-    override fun coverOf(track: Track) = RingState.coverOf(track)
+    override fun coverOf(track: Track) = matching.youtube(track)?.let(RingState::coverOf)
 
     /** YouTube's health survives restarts in the same preferences as before. */
     private inner class PrefsHealthStore : HealthStore {

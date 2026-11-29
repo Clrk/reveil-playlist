@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistFinder
 import fr.clrk.reveil.core.SearchResult
+import fr.clrk.reveil.SpotifyWeb
 import fr.clrk.reveil.music.NewPipePlaylistSearch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -104,10 +105,11 @@ private suspend fun loadLibrary(account: YtMusicAccount): LibraryUi = withContex
     )
 }
 
-/** Searches YouTube Music; a pasted link gets its real name and size. */
+/** Searches YouTube Music; a pasted link gets its real name and size, read from Spotify for a Spotify link. */
 private fun search(query: String): SearchResult {
     val result = PlaylistFinder(NewPipePlaylistSearch).find(query)
     val pasted = (result as? SearchResult.Found)?.playlists?.singleOrNull()?.takeIf { it.trackCount < 0 } ?: return result
+    if (pasted.id.isSpotify) return SpotifyWeb.playlists.choice(pasted.id)
     return SearchResult.Found(listOf(runCatching { NewPipePlaylistSearch.describe(pasted) }.getOrDefault(pasted)))
 }
 
@@ -200,7 +202,10 @@ private fun SignInCard(events: PickerEvents) {
 @Composable
 private fun Results(result: SearchResult, onPick: (PlaylistChoice) -> Unit) {
     when (result) {
-        SearchResult.Idle -> Hint("Cherchez une playlist YouTube Music par nom d'artiste, de genre ou d'ambiance.")
+        SearchResult.Idle -> Hint(
+            "Cherchez une playlist YouTube Music par nom d'artiste, de genre ou d'ambiance. " +
+                "Vous pouvez aussi coller le lien d'une playlist Spotify publique.",
+        )
         is SearchResult.Message -> Hint(result.text)
         is SearchResult.Found -> Found(result.playlists, onPick)
     }

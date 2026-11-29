@@ -147,6 +147,13 @@ class ScreensTest {
     fun rechercheResultats() = picker(PickerUi("matin", found, tab = PickerTab.SEARCH))
 
     @Test
+    fun rechercheSpotify() {
+        val choice = PlaylistChoice(PlaylistId("sp_37i9dQZF1DXcBWIGoYBM5M"), "Morning Acoustic", "Thibault sur Spotify", 62)
+        val link = "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+        picker(PickerUi(link, SearchResult.Found(listOf(choice)), tab = PickerTab.SEARCH))
+    }
+
+    @Test
     fun rechercheErreur() {
         val message = SearchResult.Message("YouTube Music ne répond pas. Vérifiez votre connexion et réessayez.")
         picker(PickerUi("matin", message, tab = PickerTab.SEARCH))

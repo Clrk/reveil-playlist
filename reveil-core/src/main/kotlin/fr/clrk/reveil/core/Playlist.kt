@@ -3,10 +3,21 @@ package fr.clrk.reveil.core
 import java.net.URI
 import java.net.URISyntaxException
 
-/** A YouTube (Music) playlist identifier, e.g. PL..., OLAK5uy_..., RDCLAK... */
+/** A YouTube (Music) playlist identifier, e.g. PL..., OLAK5uy_..., RDCLAK..., or sp_... for a Spotify playlist. */
 @JvmInline
 value class PlaylistId(val value: String) {
-    val url: String get() = "https://www.youtube.com/playlist?list=$value"
+    val isSpotify: Boolean get() = value.startsWith(SPOTIFY)
+
+    /** The page an extractor reads: YouTube's playlist page, or Spotify's public embed player. */
+    val url: String get() = if (isSpotify) {
+        "https://open.spotify.com/embed/playlist/${value.removePrefix(SPOTIFY)}"
+    } else {
+        "https://www.youtube.com/playlist?list=$value"
+    }
+
+    companion object {
+        const val SPOTIFY = "sp_"
+    }
 }
 
 data class Track(val id: String, val title: String)
@@ -18,15 +29,20 @@ fun interface PlaylistSource {
 
 /** Turns whatever the user pasted (share link, browse link, bare id) into a [PlaylistId]. */
 object PlaylistLink {
-    private val idPattern = Regex("^((PL|OLAK5uy_|RD|UU|FL)[A-Za-z0-9_-]+|LM)$")
+    private val idPattern = Regex("^((PL|OLAK5uy_|RD|UU|FL)[A-Za-z0-9_-]+|LM|sp_[A-Za-z0-9]{22})$")
+    private val spotifyPattern =
+        Regex("""^(?:https://open\.spotify\.com/(?:intl-[a-z-]+/)?playlist/|spotify:playlist:)([A-Za-z0-9]{22})(?:[?#].*)?$""")
     private val hosts = setOf("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com")
     private const val BROWSE_PREFIX = "/browse/VL"
 
     fun parse(text: String): PlaylistId? {
         val input = text.trim()
-        val candidate = if (idPattern.matches(input)) input else fromUrl(input)
+        val candidate = if (idPattern.matches(input)) input else fromSpotify(input) ?: fromUrl(input)
         return candidate?.takeIf { idPattern.matches(it) }?.let(::PlaylistId)
     }
+
+    private fun fromSpotify(input: String): String? =
+        spotifyPattern.find(input)?.let { PlaylistId.SPOTIFY + it.groupValues[1] }
 
     private fun fromUrl(input: String): String? {
         val uri = try { URI(input) } catch (_: URISyntaxException) { return null }

@@ -1,13 +1,11 @@
 package fr.clrk.reveil.core.steps
 
-import fr.clrk.reveil.core.PlaylistLink
 import fr.clrk.reveil.core.PrefetchPolicy
 import fr.clrk.reveil.core.WakeSource
 import fr.clrk.reveil.core.bdd.FeatureRunner
 import fr.clrk.reveil.core.bdd.StepRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.TestFactory
 
@@ -86,16 +84,6 @@ private fun StepRegistry<MusicWorld>.prefetchSteps() {
 private fun MusicWorld.evicted() = prefetch.evictAfter(arrived)
 
 private fun MusicWorld.playlistTracks() = runCatching { online.tracks(playlist!!) }.getOrDefault(emptyList())
-
-private fun StepRegistry<MusicWorld>.linkSteps() {
-    step("le lien $VALUE désigne la playlist $VALUE") { (link, id) ->
-        assertEquals(id, PlaylistLink.parse(link)?.value)
-    }
-    step("le lien $VALUE n'est pas une playlist") { (link) -> assertNull(PlaylistLink.parse(link)) }
-    step("l'adresse de la playlist $VALUE est $VALUE") { (id, url) ->
-        assertEquals(url, PlaylistLink.parse(id)?.url)
-    }
-}
 
 private fun StepRegistry<MusicWorld>.musicSteps() {
     contextSteps()
