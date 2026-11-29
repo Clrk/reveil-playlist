@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import fr.clrk.reveil.music.PrefetchScheduler
+import fr.clrk.reveil.music.SpotifyChecks
 import fr.clrk.reveil.music.YouTubeHealth
 import fr.clrk.reveil.update.Updater
 import fr.clrk.reveil.weather.WeatherRepository
@@ -173,7 +174,11 @@ class MainActivity : ComponentActivity() {
             NewAlarmFlow(draft, onSave = { creating = null; actions.save(it) }, onMore = more, onClose = { creating = null })
         }
         editing?.let { edited ->
-            AlarmEditor(edited, sharedLink, actions, existing = alarms.any { it.id == edited.id }, music = { music.status(it, download) })
+            val live by SpotifyChecks.reports.collectAsState()
+            AlarmEditor(
+                edited, sharedLink, actions, existing = alarms.any { it.id == edited.id },
+                music = { music.status(it, download) }, spotify = { SpotifyChecks.report(this, it, live) },
+            )
         }
     }
 

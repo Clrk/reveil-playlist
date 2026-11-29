@@ -38,6 +38,8 @@ Fonctionnalité: Se réveiller avec une playlist Spotify, jouée depuis YouTube 
   Scénario: La veille, le réveil relit les titres de la playlist Spotify
     Soit la playlist Spotify "Matin calme" de "Thibault" contient "Babydoll" de "Jamie Miller"
     Et elle contient "Holocene" de "Bon Iver"
+    Et YouTube Music trouve le morceau "yt-babydoll" pour "Babydoll Jamie Miller"
+    Et YouTube Music trouve le morceau "yt-holocene" pour "Holocene Bon Iver"
     Quand le réveil lit la playlist Spotify
     Alors les titres à jouer sont "Babydoll · Jamie Miller" puis "Holocene · Bon Iver"
 
@@ -45,6 +47,8 @@ Fonctionnalité: Se réveiller avec une playlist Spotify, jouée depuis YouTube 
     Soit la playlist Spotify "Matin calme" de "Thibault" contient "Babydoll" de "Jamie Miller"
     Et elle contient un épisode de podcast
     Et elle contient "Holocene" de "Bon Iver"
+    Et YouTube Music trouve le morceau "yt-babydoll" pour "Babydoll Jamie Miller"
+    Et YouTube Music trouve le morceau "yt-holocene" pour "Holocene Bon Iver"
     Quand le réveil lit la playlist Spotify
     Alors les titres à jouer sont "Babydoll · Jamie Miller" puis "Holocene · Bon Iver"
 

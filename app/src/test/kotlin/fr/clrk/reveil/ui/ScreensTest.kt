@@ -8,9 +8,12 @@ import fr.clrk.reveil.core.Alarm
 import fr.clrk.reveil.display.Download
 import fr.clrk.reveil.display.HalfDay
 import fr.clrk.reveil.display.Sky
+import fr.clrk.reveil.core.CheckedTitle
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.SearchResult
+import fr.clrk.reveil.core.SpotifyReport
+import fr.clrk.reveil.core.TitleCheck
 import fr.clrk.reveil.display.UpdateBanner
 import fr.clrk.reveil.core.WakeInfo
 import org.junit.Rule
@@ -157,6 +160,35 @@ class ScreensTest {
     fun rechercheErreur() {
         val message = SearchResult.Message("YouTube Music ne répond pas. Vérifiez votre connexion et réessayez.")
         picker(PickerUi("matin", message, tab = PickerTab.SEARCH))
+    }
+
+    private val spotifyAlarm = boulot.copy(
+        playlistId = "sp_37i9dQZF1DXcBWIGoYBM5M", playlistTitle = "Morning Acoustic", playlistCover = null,
+    )
+
+    private val spotifyReport = SpotifyReport(
+        listOf(
+            CheckedTitle("Banana Pancakes · Jack Johnson", TitleCheck.FOUND),
+            CheckedTitle("Holocene · Bon Iver", TitleCheck.FOUND),
+            CheckedTitle("Riptide · Vance Joy", TitleCheck.FOUND),
+            CheckedTitle("Morning Song (Spotify Session) · The Lumineers", TitleCheck.MISSING),
+            CheckedTitle("Bloom · The Paper Kites", TitleCheck.FOUND),
+            CheckedTitle("Skinny Love · Birdy", TitleCheck.PENDING),
+            CheckedTitle("Lost in the Light · Bahamas", TitleCheck.PENDING),
+        ),
+    )
+
+    @Test
+    fun editionSpotify() = shot {
+        AlarmEditor(spotifyAlarm, "", noActions, existing = true, now = { sunday }, spotify = { spotifyReport }) {
+            "✓ Prête pour le réveil, même hors ligne"
+        }
+    }
+
+    @Test
+    fun titresSpotify() = shot {
+        val choice = PlaylistChoice(PlaylistId(spotifyAlarm.playlistId!!), "Morning Acoustic", "Thibault sur Spotify", 7)
+        SpotifyTitlesScreen(choice, spotifyReport) {}
     }
 
     @Test

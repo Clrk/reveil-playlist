@@ -55,6 +55,7 @@ import fr.clrk.reveil.core.PlaylistFinder
 import fr.clrk.reveil.core.SearchResult
 import fr.clrk.reveil.SpotifyWeb
 import fr.clrk.reveil.music.NewPipePlaylistSearch
+import fr.clrk.reveil.music.SpotifyChecks
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -85,6 +86,7 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
         override fun query(text: String) { ui = ui.copy(query = text) }
         override fun tab(tab: PickerTab) { ui = ui.copy(tab = tab) }
         override fun pick(choice: PlaylistChoice) {
+            if (choice.id.isSpotify) SpotifyChecks.start(context, choice.id)
             flight.takeOff(spot(choice), landing, choice.thumbnail)
             onPick(choice)
             leave.then(onClose)
@@ -207,8 +209,15 @@ private fun Results(result: SearchResult, onPick: (PlaylistChoice) -> Unit) {
                 "Vous pouvez aussi coller le lien d'une playlist Spotify publique.",
         )
         is SearchResult.Message -> Hint(result.text)
-        is SearchResult.Found -> Found(result.playlists, onPick)
+        is SearchResult.Found -> FoundOrSpotify(result.playlists, onPick)
     }
+}
+
+/** A pasted Spotify link gets its own card; anything else is a list. */
+@Composable
+private fun FoundOrSpotify(playlists: List<PlaylistChoice>, onPick: (PlaylistChoice) -> Unit) {
+    val spotify = playlists.singleOrNull()?.takeIf { it.id.isSpotify }
+    if (spotify != null) SpotifyResult(spotify, onPick) else Found(playlists, onPick)
 }
 
 /** Results cascade in once; rows scrolled into view afterwards are simply there. */

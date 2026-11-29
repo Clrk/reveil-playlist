@@ -39,6 +39,7 @@ import fr.clrk.reveil.core.Recurrence
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.PlaylistLink
+import fr.clrk.reveil.core.SpotifyReport
 import java.time.DayOfWeek
 import java.time.LocalTime
 
@@ -52,6 +53,7 @@ private class EditorState(private val initial: Alarm, sharedLink: String, val ti
     var label by mutableStateOf(initial.label)
     var playlist by mutableStateOf(initialChoice(initial, sharedLink))
     var picking by mutableStateOf(false)
+    var showingTitles by mutableStateOf(false)
     var snooze by mutableStateOf(initial.snoozeMinutes)
     var maxSnoozes by mutableStateOf(initial.maxSnoozes)
     var ramp by mutableStateOf(initial.rampSeconds)
@@ -78,6 +80,7 @@ fun AlarmEditor(
     actions: EditorActions,
     existing: Boolean = false,
     now: () -> ZonedDateTime = ZonedDateTime::now,
+    spotify: (PlaylistId) -> SpotifyReport? = { null },
     music: (String) -> String? = { null },
 ) {
     val time = rememberTimePickerState(initial.time.hour, initial.time.minute, is24Hour = true)
@@ -88,14 +91,22 @@ fun AlarmEditor(
     Layer(gentle::close) {
         Appear(leave) {
             EditorScaffold(if (existing) "Modifier le réveil" else "Nouveau réveil", state, gentle) {
-                EditorForm(state, gentle, now, music)
+                EditorForm(state, gentle, now, music, spotify)
                 if (existing) SavedAlarmActions(initial, gentle)
             }
         }
     }
+    EditorOverlays(state, spotify)
+}
+
+/** What opens over the editor: the playlist picker, or the titles of a Spotify playlist. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditorOverlays(state: EditorState, spotify: (PlaylistId) -> SpotifyReport?) {
     if (state.picking) {
         PlaylistPicker(EDITOR, onPick = { state.playlist = it }, onClose = { state.picking = false })
     }
+    if (state.showingTitles) SpotifyTitlesOf(state, spotify)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,8 +130,14 @@ private fun EditorScaffold(title: String, state: EditorState, actions: EditorAct
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditorForm(state: EditorState, actions: EditorActions, now: () -> ZonedDateTime, music: (String) -> String?) {
-    Arrives(order = 0, waits = false) { PlaylistField(state, music, actions) }
+private fun EditorForm(
+    state: EditorState,
+    actions: EditorActions,
+    now: () -> ZonedDateTime,
+    music: (String) -> String?,
+    spotify: (PlaylistId) -> SpotifyReport?,
+) {
+    Arrives(order = 0, waits = false) { PlaylistField(state, music, actions, spotify) }
     Arrives(order = 1) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             TimeWheel(LocalTime.of(state.time.hour, state.time.minute), state::setTime, Modifier.fillMaxWidth())
@@ -151,7 +168,12 @@ private fun SavedAlarmActions(alarm: Alarm, actions: EditorActions) {
 }
 
 @Composable
-private fun PlaylistField(state: EditorState, music: (String) -> String?, actions: EditorActions) {
+private fun PlaylistField(
+    state: EditorState,
+    music: (String) -> String?,
+    actions: EditorActions,
+    spotify: (PlaylistId) -> SpotifyReport?,
+) {
     Text("Musique du réveil")
     OutlinedCard(Modifier.fillMaxWidth().clickable { state.picking = true }) {
         Column(Modifier.padding(horizontal = 12.dp)) {
@@ -160,6 +182,7 @@ private fun PlaylistField(state: EditorState, music: (String) -> String?, action
                 Text("Sonnerie du téléphone", Modifier.padding(vertical = 16.dp))
             } else {
                 MusicSummary(choice, music(choice.id.value))
+                if (choice.id.isSpotify) SpotifyStatus(spotify(choice.id)) { state.showingTitles = true }
             }
         }
     }
@@ -203,3 +226,20 @@ private fun DayChips(days: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
 
 /** Where the cover sits in the full editor. */
 const val EDITOR = "editor"
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpotifyTitlesOf(state: EditorState, spotify: (PlaylistId) -> SpotifyReport?) {
+    val choice = state.playlist ?: return
+    val report = spotify(choice.id) ?: return
+    SpotifyTitlesLayer(choice, report) { state.showingTitles = false }
+}
+
+/** The titles of a Spotify playlist, over the editor. */
+@Composable
+private fun SpotifyTitlesLayer(choice: PlaylistChoice, report: SpotifyReport, onClose: () -> Unit) {
+    val leave = rememberLeave()
+    Layer({ leave.then(onClose) }) {
+        Appear(leave) { SpotifyTitlesScreen(choice, report) { leave.then(onClose) } }
+    }
+}
