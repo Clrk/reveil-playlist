@@ -22,6 +22,8 @@ import java.io.IOException
 class SpotifyAccountWorld : SpotifyPlayer {
     var connected = true
     var working = true
+    var expired = false
+    var problem: String? = null
     private val library = mutableListOf<String>()
     private val liked = mutableListOf<String>()
     private var likedCount = 0
@@ -63,7 +65,8 @@ class SpotifyAccountWorld : SpotifyPlayer {
 
     override fun likedPlaylist(): String = LIKED
 
-    override fun ask(operation: String, variables: String): String = answer(operation, Json.parseToJsonElement(variables).jsonObject)
+    override fun ask(operation: String, variables: String): String =
+        if (expired) EXPIRED else answer(operation, Json.parseToJsonElement(variables).jsonObject)
 
     private fun answer(operation: String, variables: JsonObject): String {
         if (!working) throw IOException("401")
@@ -87,6 +90,9 @@ class SpotifyAccountWorld : SpotifyPlayer {
     companion object {
         const val LIKED = "spotify:playlist:37i9dQZF1F5p3rmiWPIYgZ"
         const val PRIVATE = "5G64fXgRPdbErkKNtn1Kkk"
+
+        /** What the player answers, word for word, to a visitor who is not signed in. */
+        const val EXPIRED = """{"data":{"me":null},"errors":[{"message":"Exception while fetching data (/me) : User is not authorized"}]}"""
     }
 }
 
@@ -135,7 +141,9 @@ private fun StepRegistry<SpotifyAccountWorld>.librarySteps() {
     }
     step("j'ai liké (\\d+) titres") { (count) -> likeMany(count.toInt()) }
     step("j'ai liké $VALUE de $VALUE") { (song, artist) -> like(song, artist) }
-    step("j'ouvre mes playlists Spotify") { playlists = account.playlists() }
+    step("Spotify ne reconnaît plus ma session") { expired = true }
+    step("j'ouvre mes playlists Spotify") { runCatching { playlists = account.playlists() }.onFailure { problem = it.message } }
+    step("on me dit $VALUE") { (message) -> assertEquals(message, problem) }
     step("on me propose $VALUE") { (names) -> assertEquals(Formats.list(names), playlists.map { it.title }) }
     step("on me propose (\\d+) playlists") { (count) -> assertEquals(count.toInt(), playlists.size) }
     step("$VALUE compte (\\d+) titres") { (name, count) -> assertEquals(count.toLong(), playlists.single { it.title == name }.trackCount) }

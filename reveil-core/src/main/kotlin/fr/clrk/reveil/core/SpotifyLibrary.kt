@@ -11,6 +11,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import java.io.IOException
 
 /** The Spotify web player with the session the user opened in the app: it answers the questions its own pages ask. */
 interface SpotifyPlayer {
@@ -57,7 +58,7 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
                 put("limit", PAGE)
                 more()
             }
-            val page = Json.parseToJsonElement(player.ask(operation, variables.toString())).jsonObject.at("data", *path)
+            val page = Json.parseToJsonElement(player.ask(operation, variables.toString())).jsonObject.signedIn().at("data", *path)
             val found = page.getValue("items").jsonArray.map { it.jsonObject }
             items += found
             if (found.isEmpty() || items.size >= page.text("totalCount").toInt()) return items
@@ -89,6 +90,9 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
         return Track(SpotifyMatching.PREFIX + data.text("uri").removePrefix(TRACK), "${data.text("name")} · $artists")
     }
 
+    /** The player answers « me: null » to a session it no longer knows. */
+    private fun JsonObject.signedIn(): JsonObject = also { if (at("data")["me"] is JsonNull) throw IOException(EXPIRED) }
+
     private fun JsonObject.at(vararg keys: String): JsonObject = keys.fold(this) { current, key -> current.getValue(key).jsonObject }
 
     private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
@@ -105,6 +109,7 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
         private const val EPISODES = "listen-later"
         private const val SPOTIFY = "Spotify"
         private const val PAGE = 50
+        private const val EXPIRED = "Spotify ne reconnaît plus votre session, reconnectez-vous"
         private val FEATURES = listOf("LIKED_SONGS", "YOUR_EPISODES_V2")
         private const val MAX_PAGES = 40
     }

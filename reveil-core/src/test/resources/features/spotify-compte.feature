@@ -43,6 +43,11 @@ Fonctionnalité: Retrouver ses playlists Spotify en se connectant
     Quand j'ouvre mes playlists Spotify
     Alors on me propose "Titres likés, Morning Acoustic"
 
+  Scénario: Si Spotify ne reconnaît plus ma session, on me dit de me reconnecter
+    Soit Spotify ne reconnaît plus ma session
+    Quand j'ouvre mes playlists Spotify
+    Alors on me dit "Spotify ne reconnaît plus votre session, reconnectez-vous"
+
   Scénario: Si le compte ne répond plus, une playlist publique se lit encore par sa page
     Soit la connexion à Spotify ne marche plus
     Et la page publique de la playlist contient "Holocene" de "Bon Iver"
