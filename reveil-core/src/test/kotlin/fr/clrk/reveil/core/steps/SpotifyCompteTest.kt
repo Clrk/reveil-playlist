@@ -12,6 +12,7 @@ import fr.clrk.reveil.core.spotifySource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,8 +33,22 @@ class SpotifyAccountWorld : SpotifyPlayer {
     var playlists: List<PlaylistChoice> = emptyList()
     var tracks: List<Track> = emptyList()
 
+    private val mine = mutableListOf<String>()
+
     fun addPlaylist(name: String, owner: String) {
         library += SpotifyPlayerPages.playlist(name, owner)
+    }
+
+    /** My own playlists carry my Spotify identifier, not a name. */
+    fun addMine(name: String) {
+        mine += SpotifyPlayerPages.playlist(name, "22cq5w54c6vebqy3ve7ydkjzy")
+        library += mine.last()
+    }
+
+    private fun library(variables: JsonObject): String {
+        val own = variables.getValue("filters").jsonArray.any { it.jsonPrimitive.content == "By you" }
+        val items = if (own) mine else listOf(SpotifyPlayerPages.liked(likedCount)) + library
+        return SpotifyPlayerPages.library(items, variables.getValue("offset").jsonPrimitive.int)
     }
 
     fun addOthers() {
@@ -71,7 +86,7 @@ class SpotifyAccountWorld : SpotifyPlayer {
     private fun answer(operation: String, variables: JsonObject): String {
         if (!working) throw IOException("401")
         val offset = variables.getValue("offset").jsonPrimitive.int
-        if (operation == "libraryV3") return SpotifyPlayerPages.library(listOf(SpotifyPlayerPages.liked(likedCount)) + library, offset)
+        if (operation == "libraryV3") return library(variables)
         return SpotifyPlayerPages.contents(tracksOf(variables.getValue("uri").jsonPrimitive.content), offset)
     }
 
@@ -135,6 +150,8 @@ private fun StepRegistry<SpotifyAccountWorld>.librarySteps() {
     val add: SpotifyAccountWorld.(List<String>) -> Unit = { (name, owner) -> addPlaylist(name, owner) }
     step("ma bibliothèque Spotify contient $VALUE de $VALUE avec \\d+ titres", add)
     step("elle contient $VALUE de $VALUE avec \\d+ titres", add)
+    step("elle contient ma propre playlist $VALUE") { (name) -> addMine(name) }
+    step("$VALUE est de $VALUE") { (name, author) -> assertEquals(author, playlists.single { it.title == name }.author) }
     step("elle contient aussi mes épisodes, un artiste et un album") { addOthers() }
     step("ma bibliothèque Spotify contient (\\d+) playlists") { (count) ->
         repeat(count.toInt()) { addPlaylist("Playlist $it", "Moi") }

@@ -12,6 +12,13 @@ Fonctionnalité: Retrouver ses playlists Spotify en se connectant
     Alors on me propose "Titres likés, Morning Acoustic, Discover Weekly"
     Et "Titres likés" compte 214 titres
 
+  Scénario: Mes propres playlists sont signées « Vous sur Spotify »
+    Soit ma bibliothèque Spotify contient "Morning Acoustic" de "Pauline" avec 62 titres
+    Et elle contient ma propre playlist "Road trip"
+    Quand j'ouvre mes playlists Spotify
+    Alors "Road trip" est de "Vous sur Spotify"
+    Et "Morning Acoustic" est de "Pauline sur Spotify"
+
   Scénario: Une grande bibliothèque est lue en entier, page après page
     Soit ma bibliothèque Spotify contient 120 playlists
     Quand j'ouvre mes playlists Spotify

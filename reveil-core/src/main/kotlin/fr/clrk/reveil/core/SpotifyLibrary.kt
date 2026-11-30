@@ -25,7 +25,13 @@ interface SpotifyPlayer {
 /** The signed-in Spotify library, read the way open.spotify.com reads it. */
 class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
     /** « Titres likés » first when Spotify lists them, then every playlist of the library. */
-    fun playlists(): List<PlaylistChoice> = pages(LIBRARY, "me", "libraryV3") { library() }.mapNotNull { playlist(it.at("item", "data")) }
+    fun playlists(): List<PlaylistChoice> {
+        val all = library(PLAYLISTS)
+        val mine = runCatching { library(PLAYLISTS, OWN).map { it.text("uri") }.toSet() }.getOrDefault(emptySet())
+        return all.mapNotNull { playlist(it, mine) }
+    }
+
+    private fun library(vararg filters: String) = pages(LIBRARY, "me", "libraryV3") { library(filters) }.map { it.at("item", "data") }
 
     override fun tracks(id: PlaylistId): List<Track> {
         val uri = if (id.value == LIKED) player.likedPlaylist() else PLAYLIST + id.value.removePrefix(PlaylistId.SPOTIFY)
@@ -33,8 +39,8 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
     }
 
     /** What the player sends with its own question about the library: playlists only, folders opened. */
-    private fun JsonObjectBuilder.library() {
-        putJsonArray("filters") { add("Playlists") }
+    private fun JsonObjectBuilder.library(filters: Array<out String>) {
+        putJsonArray("filters") { filters.forEach(::add) }
         putJsonArray("features") { FEATURES.forEach(::add) }
         putJsonArray("expandedFolders") { }
         put("order", JsonNull)
@@ -67,16 +73,16 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
     }
 
     /** A playlist of the library; null for « Vos épisodes » and for what is not a playlist. */
-    private fun playlist(data: JsonObject): PlaylistChoice? = when (data.text("__typename")) {
+    private fun playlist(data: JsonObject, mine: Set<String>): PlaylistChoice? = when (data.text("__typename")) {
         "PseudoPlaylist" -> PlaylistChoice(PlaylistId(LIKED), "Titres likés", "Vous sur Spotify", data.text("count").toLong())
-        "Playlist" -> data.takeIf { it.text("format") != EPISODES }?.let(::choice)
+        "Playlist" -> data.takeIf { it.text("format") != EPISODES }?.let { choice(it, mine) }
         else -> null
     }
 
-    private fun choice(data: JsonObject): PlaylistChoice {
+    private fun choice(data: JsonObject, mine: Set<String>): PlaylistChoice {
         val cover = runCatching { data.at("images").getValue("items").jsonArray.first().jsonObject.cover() }.getOrNull()
         val owner = data.at("ownerV2", "data").text("name")
-        val author = if (owner == SPOTIFY) SPOTIFY else "$owner sur $SPOTIFY"
+        val author = if (owner == SPOTIFY) SPOTIFY else "${if (data.text("uri") in mine) "Vous" else owner} sur $SPOTIFY"
         val id = PlaylistId(PlaylistId.SPOTIFY + data.text("uri").removePrefix(PLAYLIST))
         return PlaylistChoice(id, data.text("name"), author, -1, cover)
     }
@@ -109,6 +115,8 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
         private const val EPISODES = "listen-later"
         private const val SPOTIFY = "Spotify"
         private const val PAGE = 50
+        private const val PLAYLISTS = "Playlists"
+        private const val OWN = "By you"
         private const val EXPIRED = "Spotify ne reconnaît plus votre session, reconnectez-vous"
         private val FEATURES = listOf("LIKED_SONGS", "YOUR_EPISODES_V2")
         private const val MAX_PAGES = 40
