@@ -15,6 +15,8 @@ android {
         targetSdk = 36
         versionCode = 32
         versionName = "0.9.16"
+        // A test build says which one it is (-Ptest=14 gives « 0.9.16-test14 » in the phone's app info).
+        versionNameSuffix = providers.gradleProperty("test").map { "-test$it" }.orNull
     }
 
     buildTypes {
@@ -36,6 +38,7 @@ android {
         // Checks whose verdict depends on what was published since, not on this code: they would fail an untouched branch.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "InlinedApi", "OldTargetApi", "AndroidGradlePluginVersion")
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
     packaging { resources.excludes += setOf("META-INF/{AL2.0,LGPL2.1}", "META-INF/versions/9/OSGI-INF/MANIFEST.MF") }
 }
 
@@ -63,4 +66,11 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
 
     testImplementation("junit:junit:4.13.2")
+    // The screens that load while they are touched are driven for real, on the JVM.
+    testImplementation("org.robolectric:robolectric:4.16")
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// Paparazzi and Robolectric each bring their own Android: one JVM per test class keeps them apart.
+tasks.withType<Test>().configureEach { setForkEvery(1) }

@@ -76,7 +76,13 @@ private const val DEBOUNCE_MS = 500L
 @Composable
 fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
-    val accounts = remember { Accounts(YtMusicAccount(context), SpotifyAccount(context)) }
+    PlaylistPicker(landing, remember { Accounts(YtMusicAccount(context), SpotifyAccount(context)) }, onPick, onClose)
+}
+
+/** The picker over the [accounts] it reads: the two real ones, or slow ones in tests. */
+@Composable
+internal fun PlaylistPicker(landing: String, accounts: PickerAccounts, onPick: (PlaylistChoice) -> Unit, onClose: () -> Unit) {
+    val context = LocalContext.current
     val start = remember { PickerUi(library = accounts.start(MusicService.YOUTUBE), spotify = accounts.start(MusicService.SPOTIFY)) }
     var ui by remember { mutableStateOf(start) }
     val model = remember { PickerModel(start) { ui = it } }
@@ -107,7 +113,7 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
 
 /** Reads the two libraries and runs the search; the [model] writes each answer into the state of the moment. */
 @Composable
-private fun Loads(ui: PickerUi, accounts: Accounts, model: PickerModel) {
+private fun Loads(ui: PickerUi, accounts: PickerAccounts, model: PickerModel) {
     MusicService.entries.forEach { service ->
         val library = if (service == MusicService.SPOTIFY) ui.spotify else ui.library
         LaunchedEffect(service, library) { if (library == LibraryUi.Loading) model.loaded(service, accounts.load(service)) }
@@ -119,17 +125,30 @@ private fun Loads(ui: PickerUi, accounts: Accounts, model: PickerModel) {
     }
 }
 
-/** The two accounts « Mes playlists » can read. */
-private class Accounts(private val youtube: YtMusicAccount, private val spotify: SpotifyAccount) {
-    fun connected(service: MusicService) = if (service == MusicService.SPOTIFY) spotify.connected else youtube.session != null
+/** What « Mes playlists » asks of the accounts it reads. */
+internal interface PickerAccounts {
+    fun connected(service: MusicService): Boolean
 
     fun start(service: MusicService) = if (connected(service)) LibraryUi.Loading else LibraryUi.NotConnected
 
-    fun signIn(service: MusicService) = if (service == MusicService.SPOTIFY) SpotifyLoginActivity::class.java else LoginActivity::class.java
+    /** The sign-in screen of that service. */
+    fun signIn(service: MusicService): Class<*>
 
-    fun signOut(service: MusicService) = if (service == MusicService.SPOTIFY) spotify.signOut() else youtube.signOut()
+    fun signOut(service: MusicService)
 
-    suspend fun load(service: MusicService): LibraryUi = withContext(Dispatchers.IO) {
+    suspend fun load(service: MusicService): LibraryUi
+}
+
+/** The two accounts « Mes playlists » can read. */
+private class Accounts(private val youtube: YtMusicAccount, private val spotify: SpotifyAccount) : PickerAccounts {
+    override fun connected(service: MusicService) = if (service == MusicService.SPOTIFY) spotify.connected else youtube.session != null
+
+    override fun signIn(service: MusicService) =
+        if (service == MusicService.SPOTIFY) SpotifyLoginActivity::class.java else LoginActivity::class.java
+
+    override fun signOut(service: MusicService) = if (service == MusicService.SPOTIFY) spotify.signOut() else youtube.signOut()
+
+    override suspend fun load(service: MusicService): LibraryUi = withContext(Dispatchers.IO) {
         runCatching { if (service == MusicService.SPOTIFY) requireNotNull(spotify.library()).playlists() else youtube.library() }.fold(
             { LibraryUi.Loaded(it) },
             { LibraryUi.Failed("Impossible de lire votre bibliothèque ${service.label} (${it.message}). Réessayez.") },
