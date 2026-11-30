@@ -17,9 +17,12 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/** The newest Android that runs on the Java 17 of the checks. */
+private const val SDK = 35
+
 /** The real picker, touched while its two libraries are still loading. */
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class)
+@Config(application = Application::class, sdk = [SDK])
 class PlaylistPickerTest {
     @get:Rule
     val screen = createComposeRule()
