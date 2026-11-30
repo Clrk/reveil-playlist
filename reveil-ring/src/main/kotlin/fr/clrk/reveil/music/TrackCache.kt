@@ -71,6 +71,9 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
         private fun prefs(context: Context, playlist: PlaylistId) =
             context.getSharedPreferences("played-${playlist.value}", Context.MODE_PRIVATE)
 
+        /** The playlists with songs on the phone. */
+        fun playlists(context: Context): List<String> = File(context.filesDir, "tracks").list().orEmpty().toList()
+
         /** Removes every song of the playlist from the phone, once no alarm uses it any more. */
         fun clear(context: Context, playlist: PlaylistId) {
             folder(context, playlist).deleteRecursively()

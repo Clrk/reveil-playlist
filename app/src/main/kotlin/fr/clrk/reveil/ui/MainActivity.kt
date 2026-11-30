@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import fr.clrk.reveil.music.PrefetchScheduler
+import fr.clrk.reveil.music.SpotifyChecks
 import fr.clrk.reveil.music.YouTubeHealth
 import fr.clrk.reveil.update.Updater
 import fr.clrk.reveil.weather.WeatherRepository
@@ -48,7 +49,6 @@ class MainActivity : ComponentActivity() {
     private var sharedLink by mutableStateOf("")
     private var announcement by mutableStateOf<String?>(null)
     private var download by mutableStateOf<WakeInfo.Download?>(null)
-    private var fetching by mutableStateOf<String?>(null)
     private var undo by mutableStateOf<(() -> Unit)?>(null)
     private var resumed by mutableIntStateOf(0)
     private val prefs by lazy { getSharedPreferences("ui", MODE_PRIVATE) }
@@ -63,10 +63,10 @@ class MainActivity : ComponentActivity() {
         onboarded = prefs.getBoolean(ONBOARDED, false)
         readShare(intent)
         refresh()
+        if (savedInstanceState == null) music.checkStored()
         lifecycleScope.launch {
             PrefetchScheduler.nowState(this@MainActivity).collect {
                 download = it
-                if (it == null) fetching = null
                 refresh()
             }
         }
@@ -104,14 +104,11 @@ class MainActivity : ComponentActivity() {
             closeEditor()
             changed()
             announce(alarm)
-            alarm.playlistId?.takeIf { music.cached(it) == 0 }?.let(::prefetch)
+            alarm.playlistId?.takeIf { music.cached(it) == 0 && PrefetchScheduler.fetching != it }?.let(::prefetch)
         }
         override fun delete(alarm: Alarm) { closeEditor(); deleteWithUndo(alarm) }
         override fun test(alarm: Alarm) { app.alarms.update(alarm); RingService.start(this@MainActivity, alarm.id) }
-        override fun prefetch(playlist: String) {
-            fetching = playlist
-            PrefetchScheduler.now(this@MainActivity, playlist)
-        }
+        override fun prefetch(playlist: String) = PrefetchScheduler.now(this@MainActivity, playlist)
         override fun skip(alarm: Alarm) { app.alarms.skipNext(alarm.id); closeEditor(); changed() }
         override fun close() = closeEditor()
     }
@@ -152,8 +149,10 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun List(city: String?, next: WakeInfo.NextCard, skipped: Map<String, String>) {
         val line = WeatherLine(city, weather.tomorrow())
-        val progress = music.preparing(alarms, fetching, download)
-        val offline = music.offline(alarms, fetching, download)
+        val live by SpotifyChecks.reports.collectAsState()
+        val running = music.preparing(download, live)
+        val progress = music.preparing(alarms, running)
+        val offline = music.offline(alarms, running)
         val broken by YouTubeHealth.broken.collectAsState()
         val ui = ListUi(alarms, next, permissions.warnings(), offline, announcement, skipped, undo, line, progress, upgrade.banner, broken)
         AlarmListScreen(ui, listEvents)
@@ -173,7 +172,12 @@ class MainActivity : ComponentActivity() {
             NewAlarmFlow(draft, onSave = { creating = null; actions.save(it) }, onMore = more, onClose = { creating = null })
         }
         editing?.let { edited ->
-            AlarmEditor(edited, sharedLink, actions, existing = alarms.any { it.id == edited.id }, music = { music.status(it, download) })
+            val live by SpotifyChecks.reports.collectAsState()
+            val running = music.preparing(download, live)
+            AlarmEditor(
+                edited, sharedLink, actions, existing = alarms.any { it.id == edited.id },
+                music = { music.status(it, running) }, spotify = { music.preparation(it, live, running) },
+            )
         }
     }
 

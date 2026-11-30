@@ -13,11 +13,19 @@ import fr.clrk.reveil.core.AlarmRepository
 import fr.clrk.reveil.core.AlarmService
 import fr.clrk.reveil.core.FallbackPlaylistSource
 import fr.clrk.reveil.core.PlaylistSource
+import fr.clrk.reveil.core.SpotifyMatching
+import fr.clrk.reveil.core.SpotifyMemory
+import fr.clrk.reveil.core.SpotifyTitles
+import fr.clrk.reveil.core.WithSpotify
+import fr.clrk.reveil.core.spotifySource
 import fr.clrk.reveil.core.StreamResolver
 import fr.clrk.reveil.music.AudioResolver
 import fr.clrk.reveil.music.HealthStore
 import fr.clrk.reveil.music.NewPipePlaylistSource
+import fr.clrk.reveil.music.NewPipeTrackSearch
 import fr.clrk.reveil.music.PrefetchScheduler
+import fr.clrk.reveil.music.SpotifyAccount
+import fr.clrk.reveil.music.SpotifyChecks
 import fr.clrk.reveil.music.YouTube
 import fr.clrk.reveil.music.YouTubeHealth
 import fr.clrk.reveil.music.YtMusicAccount
@@ -33,9 +41,22 @@ class ReveilApp : Application(), RingHost {
     override lateinit var alarms: AlarmService
         private set
 
-    /** The signed-in account first, then NewPipe without account. */
-    override val playlists: PlaylistSource get() = FallbackPlaylistSource(YtMusicAccount(this), NewPipePlaylistSource())
-    override val streams: StreamResolver = AudioResolver
+    /** Each Spotify title checked once on YouTube Music, the answers kept on the phone. */
+    val spotifyTitles by lazy { SpotifyTitles(SpotifyMemory(FileTextStore(File(noBackupFilesDir, "spotify.json"))), NewPipeTrackSearch) }
+
+    /**
+     * Spotify playlists with the signed-in account, else from their public page;
+     * YouTube ones with the signed-in account first, then NewPipe.
+     */
+    override val playlists: PlaylistSource
+        get() = WithSpotify(
+            spotifySource(SpotifyAccount(this).library(), SpotifyWeb.playlists), spotifyTitles,
+            FallbackPlaylistSource(YtMusicAccount(this), NewPipePlaylistSource()), SpotifyChecks::publish,
+        )
+
+    /** Spotify titles are played from the YouTube Music song found for them. */
+    private val matching by lazy { SpotifyMatching(spotifyTitles, AudioResolver) }
+    override val streams: StreamResolver get() = matching
     override val downloads get() = Http.audio
     override val ringScreen = RingActivity::class.java
     override val homeScreen = MainActivity::class.java
@@ -58,7 +79,7 @@ class ReveilApp : Application(), RingHost {
     /** The evening download also fetches tomorrow's weather. */
     override fun beforePrefetch() = WeatherRepository(this).refresh()
 
-    override fun coverOf(track: Track) = RingState.coverOf(track)
+    override fun coverOf(track: Track) = matching.youtube(track)?.let(RingState::coverOf)
 
     /** YouTube's health survives restarts in the same preferences as before. */
     private inner class PrefsHealthStore : HealthStore {

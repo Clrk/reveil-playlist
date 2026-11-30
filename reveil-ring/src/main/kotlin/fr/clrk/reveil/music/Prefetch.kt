@@ -81,6 +81,7 @@ class PrefetchWorker(context: Context, params: WorkerParameters) : CoroutineWork
 object PrefetchScheduler {
     private const val WORK = "prefetch"
     private const val WORK_NOW = "prefetch-now"
+    private const val WORK_AFTER = "prefetch-after-ring"
 
     fun reschedule(context: Context, next: Pair<Alarm, ZonedDateTime>?) {
         val playlist = next?.first?.playlistId ?: return WorkManager.getInstance(context).cancelUniqueWork(WORK).let { }
@@ -88,12 +89,27 @@ object PrefetchScheduler {
         enqueue(context, WORK, playlist, Duration.between(now, PrefetchPolicy.at(next.second, now)))
     }
 
+    /** The playlist of the hand-started download, for the screens that follow it. */
+    @Volatile
+    var fetching: String? = null
+        private set
+
     /** Uses its own slot, so it never replaces the evening download of the next alarm. */
-    fun now(context: Context, playlist: String) = enqueue(context, WORK_NOW, playlist, Duration.ZERO)
+    fun now(context: Context, playlist: String) {
+        fetching = playlist
+        enqueue(context, WORK_NOW, playlist, Duration.ZERO)
+    }
+
+    /** Once an alarm is stopped, the titles just heard are replaced without waiting for the evening. */
+    fun afterRing(context: Context, playlist: String?) {
+        playlist?.let { enqueue(context, WORK_AFTER, it, Duration.ZERO) }
+    }
 
     /** State of the hand-started download, null when there is none to show. */
     fun nowState(context: Context): Flow<WakeInfo.Download?> =
-        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(WORK_NOW).map { it.firstOrNull()?.let(::toDownload) }
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(WORK_NOW).map { works ->
+            works.firstOrNull()?.let(::toDownload).also { if (it == null) fetching = null }
+        }
 
     private fun toDownload(info: WorkInfo): WakeInfo.Download? = when (info.state) {
         WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> WakeInfo.Download.Waiting

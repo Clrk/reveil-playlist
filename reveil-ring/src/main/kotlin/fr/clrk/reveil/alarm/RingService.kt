@@ -22,6 +22,7 @@ import fr.clrk.reveil.core.RingCheck
 import fr.clrk.reveil.core.VolumeRamp
 import fr.clrk.reveil.core.WakeSession
 import fr.clrk.reveil.core.WakeSource
+import fr.clrk.reveil.music.PrefetchScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
@@ -61,7 +62,7 @@ class RingService : Service() {
         val id = intent?.getStringExtra(AlarmReceiver.EXTRA_ID) ?: alarmId
         when (intent?.action) {
             ACTION_SNOOZE -> snooze()
-            ACTION_DISMISS -> finish { host.alarms.dismiss(it) }
+            ACTION_DISMISS -> dismiss()
             else -> id?.let(::ring)
         }
         return START_NOT_STICKY
@@ -96,7 +97,7 @@ class RingService : Service() {
     /** Every second: the core skips a silent track and ends a ring that lasted too long. */
     private fun tick() = when (session?.check(elapsed)) {
         RingCheck.NEXT -> playNext()
-        RingCheck.STOP -> finish { host.alarms.dismiss(it) }
+        RingCheck.STOP -> dismiss()
         RingCheck.KEEP, null -> Unit
     }
 
@@ -166,6 +167,11 @@ class RingService : Service() {
         }
 
         override fun onPlayerError(error: PlaybackException) = onFailure()
+    }
+
+    private fun dismiss() = finish { id ->
+        PrefetchScheduler.afterRing(this, host.alarms.list().firstOrNull { it.id == id }?.playlistId)
+        host.alarms.dismiss(id)
     }
 
     private fun finish(action: (String) -> Unit) {

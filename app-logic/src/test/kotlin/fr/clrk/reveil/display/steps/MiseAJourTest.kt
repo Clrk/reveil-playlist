@@ -4,6 +4,7 @@ import fr.clrk.reveil.display.Download
 import fr.clrk.reveil.display.Releases
 import fr.clrk.reveil.display.UpdateBanner
 import fr.clrk.reveil.core.bdd.FeatureRunner
+import fr.clrk.reveil.core.bdd.StepRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.TestFactory
@@ -40,19 +41,26 @@ class MiseAJourTest {
         step("la mise à jour proposée est \"([^\"]+)\"") { (v) -> assertEquals(v, update()?.version) }
         step("elle se télécharge depuis \"([^\"]+)\"") { (url) -> assertEquals(url, update()?.apk) }
         step("aucune mise à jour n'est proposée") { assertNull(update()) }
-        step("la nouvelle version \"([^\"]+)\"") { (v) -> version = v }
-        step("(\\d+) Mo sur (\\d+) Mo sont téléchargés") { (done, total) ->
-            download = Download.Running(done.toLong() * MB, total.toLong() * MB)
-        }
-        step("(\\d+) Mo d'une taille inconnue sont téléchargés") { (done) -> download = Download.Running(done.toLong() * MB, -1) }
-        step("le téléchargement est terminé") { download = Download.Done }
-        step("le téléchargement échoue") { download = Download.Failed }
-        step("le bandeau dit \"([^\"]+)\" avec le bouton \"([^\"]+)\"") { (text, button) ->
-            assertEquals(text to button, banner().text to banner().button)
-        }
-        step("le bandeau dit \"([^\"]+)\" sans bouton") { (text) -> assertEquals(text to null, banner().text to banner().button) }
-        step("le fichier de la version \"([^\"]+)\" s'appelle \"([^\"]+)\"") { (v, name) ->
-            assertEquals(name, UpdateBanner.fileName(v))
-        }
+        bannerSteps()
+    }
+}
+
+private fun StepRegistry<MiseAJourWorld>.bannerSteps() {
+    step("la nouvelle version \"([^\"]+)\"") { (v) -> version = v }
+    step("(\\d+) Mo sur (\\d+) Mo sont téléchargés") { (done, total) ->
+        download = Download.Running(done.toLong() * MB, total.toLong() * MB)
+    }
+    step("(\\d+) Mo d'une taille inconnue sont téléchargés") { (done) -> download = Download.Running(done.toLong() * MB, -1) }
+    step("le téléchargement est terminé") { download = Download.Done }
+    step("le téléchargement échoue") { download = Download.Failed }
+    step("le bandeau dit \"([^\"]+)\" avec le bouton \"([^\"]+)\"") { (text, button) ->
+        assertEquals(text to button, banner().text to banner().button)
+    }
+    step("le bandeau dit \"([^\"]+)\" sans bouton") { (text) -> assertEquals(text to null, banner().text to banner().button) }
+    step("après l'installation de la version \"([^\"]+)\", la notification dit \"([^\"]+)\" et \"([^\"]+)\"") { (v, title, text) ->
+        assertEquals(title to text, UpdateBanner.installed(v))
+    }
+    step("le fichier de la version \"([^\"]+)\" s'appelle \"([^\"]+)\"") { (v, name) ->
+        assertEquals(name, UpdateBanner.fileName(v))
     }
 }

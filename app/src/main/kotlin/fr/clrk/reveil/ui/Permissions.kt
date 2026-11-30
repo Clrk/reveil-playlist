@@ -21,7 +21,7 @@ class Permissions(private val activity: Activity) {
     fun warnings() = steps().filterNot { it.granted }.map { it.warning to it.fix }
 
     private fun notificationStep() = PermissionStep(
-        "Notifications", "Pour sonner, et vous rappeler le réveil une heure avant.",
+        "Notifications", "Pour sonner, et vous prévenir une heure avant.",
         "Notifications désactivées : le réveil ne pourra pas s'afficher",
         notifications.areNotificationsEnabled(),
     ) { openSettings(Settings.ACTION_APP_NOTIFICATION_SETTINGS) }
@@ -30,15 +30,15 @@ class Permissions(private val activity: Activity) {
         null
     } else {
         PermissionStep(
-            "Plein écran", "Pour afficher le réveil par-dessus l'écran verrouillé.",
+            "Plein écran", "Pour s'afficher sur l'écran verrouillé.",
             "Autoriser l'affichage plein écran sur l'écran verrouillé",
             notifications.canUseFullScreenIntent(),
         ) { openSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT) }
     }
 
     private fun batteryStep() = PermissionStep(
-        "Batterie", "Pour préparer vos morceaux la veille, téléphone en veille.",
-        "L'économie de batterie peut empêcher de préparer les musiques hors ligne",
+        "Batterie", "Pour préparer la musique pendant la nuit.",
+        "La batterie peut bloquer la préparation de nuit",
         activity.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(activity.packageName),
         ::askBatteryExemption,
     )

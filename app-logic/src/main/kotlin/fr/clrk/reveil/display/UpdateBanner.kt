@@ -14,9 +14,13 @@ data class UpdateBanner(val text: String, val button: String?) {
         fun of(version: String, download: Download?) = when (download) {
             null -> UpdateBanner("Nouvelle version $version disponible", "Installer")
             is Download.Running -> UpdateBanner("Téléchargement de la version $version${progress(download)}", null)
-            Download.Done -> UpdateBanner("Version $version prête à installer", "Ouvrir")
+            Download.Done -> UpdateBanner("Version $version prête", "Ouvrir")
             Download.Failed -> UpdateBanner("Le téléchargement de la version $version a échoué", "Réessayer")
         }
+
+        /** Title and text of the notification shown once a new version is installed: touching it opens the app again. */
+        fun installed(version: String): Pair<String, String> =
+            "Réveil Playlist est à jour" to "Version $version installée. Touchez pour ouvrir."
 
         /** The APK's name in the phone's Downloads folder. */
         fun fileName(version: String) = "reveil-playlist-$version.apk"

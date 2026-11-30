@@ -127,8 +127,7 @@ private fun Notices(ui: ListUi, events: ListEvents) {
     ui.update?.let { NewVersion(it, events::update) }
 }
 
-private const val YOUTUBE_BROKEN = "YouTube a changé et votre musique risque de ne pas se lancer. " +
-    "Le réveil sonnera quand même avec la sonnerie d'alarme, le temps qu'une mise à jour arrive."
+private const val YOUTUBE_BROKEN = "YouTube a changé : la sonnerie du téléphone prend le relais en attendant une mise à jour."
 
 /** One line, like the warnings: a newer version, its download, and one tap for what comes next. */
 @Composable
@@ -196,7 +195,7 @@ private fun EmptyCrate(ui: ListUi, events: ListEvents, modifier: Modifier) {
             Notices(ui, events)
             Text("La platine attend.", Modifier.reveal(1), fontSize = 30.sp, fontWeight = FontWeight.ExtraLight)
             Text(
-                "Aucun réveil prévu. Les chansons sont gardées sur le téléphone, le réveil sonne même hors ligne.",
+                "Aucun réveil prévu.",
                 Modifier.padding(top = 10.dp).reveal(2), color = Night.CAPTION, fontSize = 15.sp, textAlign = TextAlign.Center,
             )
             WeatherFooter(ui.weather, events::weather, Modifier.padding(top = 14.dp).reveal(order = 3))
@@ -228,7 +227,7 @@ private data class CardNotes(val offline: String?, val skipped: String?, val pre
 private fun Skipped(text: String, undo: () -> Unit) {
     Column(Modifier.padding(top = 4.dp)) {
         Text(text, fontSize = 12.sp, color = Night.CAPTION)
-        Text("Annuler", Modifier.clickable(onClick = undo).padding(vertical = 6.dp), color = Night.EMBER, fontSize = 13.sp)
+        Text("Rétablir", Modifier.clickable(onClick = undo).padding(vertical = 14.dp), color = Night.EMBER, fontSize = 13.sp)
     }
 }
 

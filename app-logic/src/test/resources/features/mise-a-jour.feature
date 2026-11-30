@@ -62,12 +62,15 @@ Fonctionnalité: Mise à jour depuis GitHub
   Scénario: Le fichier téléchargé s'ouvre pour l'installer
     Soit la nouvelle version "0.9.12"
     Quand le téléchargement est terminé
-    Alors le bandeau dit "Version 0.9.12 prête à installer" avec le bouton "Ouvrir"
+    Alors le bandeau dit "Version 0.9.12 prête" avec le bouton "Ouvrir"
 
   Scénario: Un téléchargement raté se relance
     Soit la nouvelle version "0.9.12"
     Quand le téléchargement échoue
     Alors le bandeau dit "Le téléchargement de la version 0.9.12 a échoué" avec le bouton "Réessayer"
+
+  Scénario: Une fois la nouvelle version installée, une notification rouvre l'app
+    Alors après l'installation de la version "0.9.12", la notification dit "Réveil Playlist est à jour" et "Version 0.9.12 installée. Touchez pour ouvrir."
 
   Scénario: Le fichier porte le numéro de la version
     Alors le fichier de la version "0.9.12" s'appelle "reveil-playlist-0.9.12.apk"

@@ -45,6 +45,16 @@ class Updater(private val context: Context) {
         return downloads.query(DownloadManager.Query().setFilterById(id)).use { if (it.moveToFirst()) state(it) else null }
     }
 
+    /** Once a new version is installed, its APK no longer has to stay in the phone's Downloads. */
+    fun forgetDownloads() {
+        val ids = prefs.all.filterKeys { it.startsWith(DOWNLOAD) }.values.filterIsInstance<Long>()
+        ids.forEach { downloads.remove(it) }
+        prefs.edit { prefs.all.keys.filter { it.startsWith(DOWNLOAD) }.forEach(::remove) }
+    }
+
+    /** The version of the app now on the phone. */
+    val version: String get() = installed
+
     /** The phone's downloads, where touching the APK installs it. */
     fun openDownloads() =
         context.startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -64,11 +74,12 @@ class Updater(private val context: Context) {
 
     private fun Cursor.long(column: String) = getLong(getColumnIndexOrThrow(column))
 
-    private fun key(update: Update) = "download-${update.version}"
+    private fun key(update: Update) = "$DOWNLOAD${update.version}"
 
     private companion object {
         const val APK = "application/vnd.android.package-archive"
         const val NONE = -1L
+        const val DOWNLOAD = "download-"
         val http get() = Http.client
     }
 }

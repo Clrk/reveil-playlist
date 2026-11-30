@@ -228,7 +228,7 @@ private fun PlaylistCard(alarm: Alarm, events: FlowEvents) {
         Sleeve(alarm.playlistCover, true, 60.dp, spot = DRAFT)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(alarm.playlistTitle ?: "Aucune playlist", fontSize = 16.sp)
-            Text("Morceaux préparés la veille au soir", color = Night.CAPTION, fontSize = 12.sp)
+            Text("Prête hors ligne la veille", color = Night.CAPTION, fontSize = 12.sp)
         }
         Text("Changer", color = Night.EMBER, fontSize = 14.sp)
     }
@@ -247,10 +247,11 @@ private fun SettingsRow(alarm: Alarm, events: FlowEvents) {
     }
 }
 
-private fun settings(alarm: Alarm): String {
-    val ramp = if (alarm.rampSeconds == 0) "Volume direct" else "Volume qui monte en ${duration(alarm.rampSeconds)}"
+/** The fine settings in one line, as the summary and the editor show them. */
+internal fun settings(alarm: Alarm): String {
+    val ramp = if (alarm.rampSeconds == 0) "Volume direct" else "Volume progressif ${duration(alarm.rampSeconds)}"
     val times = alarm.maxSnoozes?.let { "$it fois" } ?: "sans limite"
-    return "$ramp, snooze ${alarm.snoozeMinutes} min, $times"
+    return "$ramp · Snooze ${alarm.snoozeMinutes} min, $times"
 }
 
 private fun duration(seconds: Int) = if (seconds < MINUTE) "$seconds s" else "${seconds / MINUTE} min"
