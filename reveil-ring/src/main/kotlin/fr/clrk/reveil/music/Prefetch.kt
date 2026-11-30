@@ -81,6 +81,7 @@ class PrefetchWorker(context: Context, params: WorkerParameters) : CoroutineWork
 object PrefetchScheduler {
     private const val WORK = "prefetch"
     private const val WORK_NOW = "prefetch-now"
+    private const val WORK_AFTER = "prefetch-after-ring"
 
     fun reschedule(context: Context, next: Pair<Alarm, ZonedDateTime>?) {
         val playlist = next?.first?.playlistId ?: return WorkManager.getInstance(context).cancelUniqueWork(WORK).let { }
@@ -97,6 +98,11 @@ object PrefetchScheduler {
     fun now(context: Context, playlist: String) {
         fetching = playlist
         enqueue(context, WORK_NOW, playlist, Duration.ZERO)
+    }
+
+    /** Once an alarm is stopped, the titles just heard are replaced without waiting for the evening. */
+    fun afterRing(context: Context, playlist: String?) {
+        playlist?.let { enqueue(context, WORK_AFTER, it, Duration.ZERO) }
     }
 
     /** State of the hand-started download, null when there is none to show. */

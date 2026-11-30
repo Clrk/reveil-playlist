@@ -53,6 +53,8 @@ La pièce est dans la nuit quand la musique commence, tout bas. Le volume monte,
 ## 5. Même sans réseau
 
 - La veille au soir, 15 morceaux de la playlist sont téléchargés et renouvelés au fil des réveils. Au réveil, l'app joue d'abord ceux-là, puis passe au streaming.
+- Quand vous arrêtez le réveil, les morceaux entendus sont remplacés tout de suite. Le téléchargement du soir reste là en secours.
+- Sous la playlist d'un réveil, « Voir le détail » montre les morceaux téléchargés et ceux déjà joués.
 - Un morceau qui ne démarre pas en 10 s est sauté. Un morceau dont le lien est introuvable est sauté tout de suite. Après 3 échecs de suite, la sonnerie d'alarme du téléphone prend le relais, et si elle-même ne peut pas jouer, l'alarme système d'Android : **le réveil sonne toujours**.
 - Le réveil se déclenche à l'heure même en veille profonde, et se reprogramme après un redémarrage ou un changement d'heure.
 - Arrêt automatique au bout de 30 minutes.

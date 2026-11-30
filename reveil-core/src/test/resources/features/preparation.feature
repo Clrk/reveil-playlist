@@ -1,7 +1,7 @@
 # language: fr
-Fonctionnalité: Suivre la préparation d'une playlist Spotify
+Fonctionnalité: Suivre la préparation de la musique d'un réveil
 
-  # La préparation a deux temps : retrouver les titres sur YouTube Music,
+  # Pour une playlist Spotify, la préparation a deux temps : retrouver les titres sur YouTube Music,
   # puis en télécharger quelques-uns pour le réveil. Un seul pourcentage suit les deux.
 
   Scénario: Pendant la recherche, la préparation avance jusqu'à la moitié
@@ -39,3 +39,18 @@ Fonctionnalité: Suivre la préparation d'une playlist Spotify
     Quand la préparation démarre
     Alors les sections du détail sont "Téléchargés pour le réveil (1)", "Recherche en cours (1)"
     Et le détail indique "1 téléchargé pour le prochain réveil"
+
+  Scénario: Les titres déjà entendus sont à part : ils seront remplacés
+    Soit une playlist Spotify avec "Bloom" téléchargé, "Holocene" déjà joué et "Riptide" retrouvé
+    Alors les sections du détail sont "Téléchargés pour le réveil (1)", "Déjà joués, bientôt remplacés (1)", "Retrouvés sur YouTube Music (1 autre)"
+    Et le détail indique "2 téléchargés pour le prochain réveil"
+
+  Scénario: Une playlist YouTube Music montre ses titres téléchargés
+    Soit une playlist YouTube Music de 62 titres avec "Bloom" téléchargé, "Holocene" téléchargé et "Riptide" déjà joué
+    Alors les sections du détail sont "Téléchargés pour le réveil (2)", "Déjà joués, bientôt remplacés (1)"
+    Et le détail indique "3 téléchargés pour le prochain réveil"
+    Et le détail indique "Playlist de 62 titres sur YouTube Music"
+
+  Scénario: Une playlist YouTube Music jamais lue en entier ne dit pas sa taille
+    Soit une playlist YouTube Music de 0 titres avec "Bloom" téléchargé
+    Alors le détail indique seulement "1 téléchargé pour le prochain réveil"

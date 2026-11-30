@@ -8,7 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import fr.clrk.reveil.core.PlaylistId
-import fr.clrk.reveil.core.SpotifyPreparation
+import fr.clrk.reveil.core.Preparation
 import fr.clrk.reveil.core.SpotifyReport
 import fr.clrk.reveil.music.PrefetchScheduler
 import fr.clrk.reveil.music.SpotifyChecks
@@ -31,9 +31,6 @@ internal class MusicNotes(private val context: Context) {
         scope.launch(Dispatchers.IO) { unused.forEach { TrackCache.clear(context, PlaylistId(it)) } }
     }
 
-    /** The ids of the titles of [playlist] kept on the phone. */
-    fun downloaded(playlist: String): Set<String> = TrackCache(context, PlaylistId(playlist)).tracks().map { it.id }.toSet()
-
     /** Every playlist with songs on the phone is checked once: those no alarm uses go with the next clean-up. */
     fun checkStored() = TrackCache.playlists(context).forEach(::leftBehind)
 
@@ -43,10 +40,13 @@ internal class MusicNotes(private val context: Context) {
         return download?.let { Preparing(playlist, it, report(PlaylistId(playlist), live)) }
     }
 
-    /** What the detail page of a Spotify playlist shows; null for any other playlist, or one never read. */
-    fun preparation(playlist: PlaylistId, live: Map<String, SpotifyReport>, running: Preparing?): SpotifyPreparation? {
+    /** What the detail page of a playlist shows; null while there is nothing to show yet. */
+    fun preparation(playlist: PlaylistId, live: Map<String, SpotifyReport>, running: Preparing?): Preparation? {
+        val cache = TrackCache(context, playlist)
+        val kept = Preparation.Kept(cache.tracks(), cache.played(), cache.known().size)
+        val report = report(playlist, live)
         val download = running?.takeIf { it.playlist == playlist.value }?.download
-        return report(playlist, live)?.let { SpotifyPreparation(it, downloaded(playlist.value), download) }
+        return Preparation(report, kept, download).takeIf { report != null || kept.tracks.isNotEmpty() }
     }
 
     private fun report(playlist: PlaylistId, live: Map<String, SpotifyReport>): SpotifyReport? =
