@@ -54,6 +54,11 @@ import androidx.compose.ui.unit.dp
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistFinder
 import fr.clrk.reveil.core.SearchResult
+import fr.clrk.reveil.display.LibraryUi
+import fr.clrk.reveil.display.MusicService
+import fr.clrk.reveil.display.PickerModel
+import fr.clrk.reveil.display.PickerTab
+import fr.clrk.reveil.display.PickerUi
 import fr.clrk.reveil.SpotifyWeb
 import fr.clrk.reveil.music.NewPipePlaylistSearch
 import fr.clrk.reveil.music.SpotifyAccount
@@ -72,19 +77,19 @@ private const val DEBOUNCE_MS = 500L
 fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: () -> Unit) {
     val context = LocalContext.current
     val accounts = remember { Accounts(YtMusicAccount(context), SpotifyAccount(context)) }
-    var ui by remember {
-        mutableStateOf(PickerUi(library = accounts.start(MusicService.YOUTUBE), spotify = accounts.start(MusicService.SPOTIFY)))
-    }
+    val start = remember { PickerUi(library = accounts.start(MusicService.YOUTUBE), spotify = accounts.start(MusicService.SPOTIFY)) }
+    var ui by remember { mutableStateOf(start) }
+    val model = remember { PickerModel(start) { ui = it } }
     val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if (accounts.connected(ui.source)) ui = ui.withShown(LibraryUi.Loading)
+        if (accounts.connected(ui.source)) model.shown(LibraryUi.Loading)
     }
-    Loads(ui, accounts) { change -> ui = change(ui) }
+    Loads(ui, accounts, model)
     val leave = rememberLeave()
     val flight = LocalFlight.current
     val events = object : PickerEvents {
-        override fun query(text: String) { ui = ui.copy(query = text) }
-        override fun tab(tab: PickerTab) { ui = ui.copy(tab = tab) }
-        override fun source(source: MusicService) { ui = ui.copy(source = source) }
+        override fun query(text: String) = model.query(text)
+        override fun tab(tab: PickerTab) = model.tab(tab)
+        override fun source(source: MusicService) = model.source(source)
         override fun pick(choice: PlaylistChoice) {
             if (choice.id.isSpotify) PrefetchScheduler.now(context, choice.id.value)
             flight.takeOff(spot(choice), landing, choice.thumbnail)
@@ -92,7 +97,7 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
             leave.then(onClose)
         }
         override fun signIn() = login.launch(Intent(context, accounts.signIn(ui.source)))
-        override fun signOut() { accounts.signOut(ui.source); ui = ui.withShown(LibraryUi.NotConnected) }
+        override fun signOut() { accounts.signOut(ui.source); model.shown(LibraryUi.NotConnected) }
         override fun close() = leave.then(onClose)
     }
     Layer(events::close) {
@@ -100,23 +105,17 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
     }
 }
 
-/**
- * Reads the two libraries and runs the search. Each answer is awaited first, then written into the state
- * of that moment through [update]: the service or tab touched meanwhile stays.
- */
+/** Reads the two libraries and runs the search; the [model] writes each answer into the state of the moment. */
 @Composable
-private fun Loads(ui: PickerUi, accounts: Accounts, update: ((PickerUi) -> PickerUi) -> Unit) {
-    LaunchedEffect(ui.library) {
-        if (ui.library == LibraryUi.Loading) accounts.load(MusicService.YOUTUBE).let { loaded -> update { it.copy(library = loaded) } }
-    }
-    LaunchedEffect(ui.spotify) {
-        if (ui.spotify == LibraryUi.Loading) accounts.load(MusicService.SPOTIFY).let { loaded -> update { it.copy(spotify = loaded) } }
+private fun Loads(ui: PickerUi, accounts: Accounts, model: PickerModel) {
+    MusicService.entries.forEach { service ->
+        val library = if (service == MusicService.SPOTIFY) ui.spotify else ui.library
+        LaunchedEffect(service, library) { if (library == LibraryUi.Loading) model.loaded(service, accounts.load(service)) }
     }
     LaunchedEffect(ui.query) {
         delay(DEBOUNCE_MS)
-        update { it.copy(loading = true) }
-        val result = withContext(Dispatchers.IO) { search(ui.query) }
-        update { it.copy(result = result, loading = false) }
+        model.searching()
+        model.found(withContext(Dispatchers.IO) { search(ui.query) })
     }
 }
 

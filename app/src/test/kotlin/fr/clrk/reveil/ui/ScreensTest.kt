@@ -18,6 +18,10 @@ import fr.clrk.reveil.core.TitleCheck
 import fr.clrk.reveil.core.Track
 import fr.clrk.reveil.display.UpdateBanner
 import fr.clrk.reveil.core.WakeInfo
+import fr.clrk.reveil.display.LibraryUi
+import fr.clrk.reveil.display.MusicService
+import fr.clrk.reveil.display.PickerTab
+import fr.clrk.reveil.display.PickerUi
 import org.junit.Rule
 import org.junit.Test
 import java.time.DayOfWeek
