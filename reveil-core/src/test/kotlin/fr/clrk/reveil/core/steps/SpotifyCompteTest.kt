@@ -3,34 +3,45 @@ package fr.clrk.reveil.core.steps
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.SpotifyLibrary
+import fr.clrk.reveil.core.SpotifyPlayer
 import fr.clrk.reveil.core.SpotifyPlaylists
 import fr.clrk.reveil.core.Track
 import fr.clrk.reveil.core.bdd.FeatureRunner
 import fr.clrk.reveil.core.bdd.StepRegistry
 import fr.clrk.reveil.core.spotifySource
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.TestFactory
 import java.io.IOException
 
-/** Testing API: the signed-in Spotify Web API, as JSON pages, and the public page as a fallback. */
-class SpotifyAccountWorld {
+/** Testing API: the Spotify web player answering as it does to its own pages, and the public page as a fallback. */
+class SpotifyAccountWorld : SpotifyPlayer {
     var connected = true
     var working = true
-    var oldShape = false
-    private val library = mutableListOf<Triple<String, String, Int>>()
-    private var liked = mutableListOf<Pair<String, String>>()
+    private val library = mutableListOf<String>()
+    private val liked = mutableListOf<String>()
     private var likedCount = 0
-    private var privateTracks = mutableListOf<String>()
+    private val privateTracks = mutableListOf<String>()
     private var publicPage: List<Pair<String, String>> = emptyList()
     var playlists: List<PlaylistChoice> = emptyList()
     var tracks: List<Track> = emptyList()
 
-    fun addPlaylist(name: String, owner: String, count: Int) {
-        library += Triple(name, owner, count)
+    fun addPlaylist(name: String, owner: String) {
+        library += SpotifyPlayerPages.playlist(name, owner)
+    }
+
+    fun addOthers() {
+        library += SpotifyPlayerPages.playlist("Your Episodes", "Moi", "listen-later")
+        library += """{"item":{"data":{"__typename":"Artist","uri":"spotify:artist:1"}}}"""
+        library += """{"item":{"data":{"__typename":"Album","uri":"spotify:album:1"}}}"""
     }
 
     fun like(song: String, artist: String) {
-        liked += song to artist
+        liked += SpotifyPlayerPages.track(song, artist)
         likedCount = liked.size
     }
 
@@ -39,7 +50,7 @@ class SpotifyAccountWorld {
     }
 
     fun addPrivate(song: String, artist: String) {
-        privateTracks += SpotifyApiPages.track(song, artist, oldShape)
+        privateTracks += SpotifyPlayerPages.track(song, artist)
     }
 
     fun addPrivateRaw(item: String) {
@@ -50,63 +61,63 @@ class SpotifyAccountWorld {
         publicPage = listOf(song to artist)
     }
 
-    private fun api(url: String): String {
+    override fun likedPlaylist(): String = LIKED
+
+    override fun ask(operation: String, variables: String): String = answer(operation, Json.parseToJsonElement(variables).jsonObject)
+
+    private fun answer(operation: String, variables: JsonObject): String {
         if (!working) throw IOException("401")
-        val route = routes().firstOrNull { url.startsWith(it.first) } ?: throw IOException("404 $url")
-        return route.second(url)
+        val offset = variables.getValue("offset").jsonPrimitive.int
+        if (operation == "libraryV3") return SpotifyPlayerPages.library(listOf(SpotifyPlayerPages.liked(likedCount)) + library, offset)
+        return SpotifyPlayerPages.contents(tracksOf(variables.getValue("uri").jsonPrimitive.content), offset)
     }
 
-    private fun routes(): List<Pair<String, (String) -> String>> {
-        val private: (String) -> String = { SpotifyApiPages.tracks(privateTracks, it) }
-        return listOfNotNull(
-            ME_PLAYLISTS to { url -> SpotifyApiPages.playlists(library, url, oldShape) },
-            LIKED to { url -> SpotifyApiPages.tracks(liked.map { SpotifyApiPages.track(it.first, it.second, oldShape) }, url, likedCount) },
-            ("$PLAYLISTS$PRIVATE/items" to private).takeUnless { oldShape },
-            "$PLAYLISTS$PRIVATE/tracks" to private,
-        )
+    private fun tracksOf(uri: String): List<String> = when (uri) {
+        LIKED -> liked
+        "spotify:playlist:$PRIVATE" -> privateTracks
+        else -> throw IOException("404")
     }
 
     private val page = SpotifyPlaylists { SpotifyPages.playlist("Publique", "Quelqu'un", publicPage) }
 
-    val account get() = SpotifyLibrary(::api)
+    val account get() = SpotifyLibrary(this)
 
     val source get() = spotifySource(account.takeIf { connected }, page)
 
     companion object {
-        const val ME_PLAYLISTS = "https://api.spotify.com/v1/me/playlists"
-        const val LIKED = "https://api.spotify.com/v1/me/tracks"
-        const val PLAYLISTS = "https://api.spotify.com/v1/playlists/"
+        const val LIKED = "spotify:playlist:37i9dQZF1F5p3rmiWPIYgZ"
         const val PRIVATE = "5G64fXgRPdbErkKNtn1Kkk"
     }
 }
 
-/** Builds Web API pages of 50 items, the « next » address pointing at the following offset. */
-object SpotifyApiPages {
+/** Builds the answers of the web player, 50 items a page, shaped like the real ones. */
+object SpotifyPlayerPages {
     private const val PAGE = 50
 
-    fun track(song: String, artist: String, oldShape: Boolean): String {
-        val key = if (oldShape) "track" else "item"
+    fun track(song: String, artist: String): String {
         val id = song.filter { it.isLetterOrDigit() }
-        return """{"$key":{"type":"track","id":"$id","name":"$song","artists":[{"name":"$artist"}]}}"""
+        val artists = """{"items":[{"profile":{"name":"$artist"},"uri":"spotify:artist:1"}]}"""
+        val data = """{"__typename":"Track","name":"$song","artists":$artists,"uri":"spotify:track:$id"}"""
+        return """{"itemV2":{"__typename":"TrackResponseWrapper","data":$data}}"""
     }
 
-    fun playlists(library: List<Triple<String, String, Int>>, url: String, oldShape: Boolean): String {
-        val key = if (oldShape) "tracks" else "items"
-        val items = library.map { (name, owner, count) ->
-            val id = name.filter { it.isLetterOrDigit() }.padEnd(22, 'x').take(22)
-            val cover = """"images":[{"url":"https://i.scdn.co/$id"}]"""
-            """{"id":"$id","name":"$name","owner":{"display_name":"$owner"},"$key":{"total":$count},$cover}"""
-        }
-        return page(items, url, library.size)
+    fun playlist(name: String, owner: String, format: String = ""): String {
+        val id = name.filter { it.isLetterOrDigit() }.padEnd(22, 'x').take(22)
+        val images = """{"items":[{"sources":[{"url":"https://i.scdn.co/$id"}]}]}"""
+        val data = """"__typename":"Playlist","format":"$format","images":$images,"name":"$name","ownerV2":{"data":{"name":"$owner"}}"""
+        return """{"item":{"data":{$data,"uri":"spotify:playlist:$id"}}}"""
     }
 
-    fun tracks(items: List<String>, url: String, total: Int = items.size) = page(items, url, total)
+    fun liked(count: Int) =
+        """{"item":{"data":{"__typename":"PseudoPlaylist","count":$count,"name":"Liked Songs","uri":"spotify:collection:tracks"}}}"""
 
-    private fun page(items: List<String>, url: String, total: Int): String {
-        val offset = Regex("offset=(\\d+)").find(url)?.groupValues?.get(1)?.toInt() ?: 0
-        val next = if (offset + PAGE < items.size) "\"${url.substringBefore("?")}?offset=${offset + PAGE}&limit=$PAGE\"" else "null"
-        return """{"items":[${items.drop(offset).take(PAGE).joinToString(",")}],"total":$total,"next":$next}"""
-    }
+    fun library(items: List<String>, offset: Int) =
+        """{"data":{"me":{"libraryV3":{"items":[${page(items, offset)}],"totalCount":${items.size}}}}}"""
+
+    fun contents(items: List<String>, offset: Int) =
+        """{"data":{"playlistV2":{"content":{"items":[${page(items, offset)}],"totalCount":${items.size}}}}}"""
+
+    private fun page(items: List<String>, offset: Int) = items.drop(offset).take(PAGE).joinToString(",")
 }
 
 private const val VALUE = "\"([^\"]*)\""
@@ -115,12 +126,12 @@ private fun StepRegistry<SpotifyAccountWorld>.librarySteps() {
     step("je suis connecté à Spotify") { connected = true }
     step("je ne suis pas connecté à Spotify") { connected = false }
     step("la connexion à Spotify ne marche plus") { working = false }
-    step("Spotify répond à l'ancienne façon") { oldShape = true }
-    val add: SpotifyAccountWorld.(List<String>) -> Unit = { (name, owner, count) -> addPlaylist(name, owner, count.toInt()) }
-    step("ma bibliothèque Spotify contient $VALUE de $VALUE avec (\\d+) titres", add)
-    step("elle contient $VALUE de $VALUE avec (\\d+) titres", add)
+    val add: SpotifyAccountWorld.(List<String>) -> Unit = { (name, owner) -> addPlaylist(name, owner) }
+    step("ma bibliothèque Spotify contient $VALUE de $VALUE avec \\d+ titres", add)
+    step("elle contient $VALUE de $VALUE avec \\d+ titres", add)
+    step("elle contient aussi mes épisodes, un artiste et un album") { addOthers() }
     step("ma bibliothèque Spotify contient (\\d+) playlists") { (count) ->
-        repeat(count.toInt()) { addPlaylist("Playlist $it", "Moi", 1) }
+        repeat(count.toInt()) { addPlaylist("Playlist $it", "Moi") }
     }
     step("j'ai liké (\\d+) titres") { (count) -> likeMany(count.toInt()) }
     step("j'ai liké $VALUE de $VALUE") { (song, artist) -> like(song, artist) }
@@ -138,8 +149,8 @@ private fun StepRegistry<SpotifyAccountWorld>.trackSteps() {
     step("ma playlist privée contient (\\d+) titres") { (count) -> repeat(count.toInt()) { addPrivate("Titre $it", "Artiste") } }
     step("ma playlist privée contient $VALUE de $VALUE, un épisode et un titre retiré") { (song, artist) ->
         addPrivate(song, artist)
-        addPrivateRaw("""{"item":{"type":"episode","id":"ep1","name":"Le journal","artists":[]}}""")
-        addPrivateRaw("""{"item":null}""")
+        addPrivateRaw("""{"itemV2":{"__typename":"EpisodeResponseWrapper","data":{"__typename":"Episode","name":"Le journal"}}}""")
+        addPrivateRaw("""{"itemV2":{"__typename":"NotFound","data":{"__typename":"NotFound"}}}""")
     }
     step("la page publique de la playlist contient $VALUE de $VALUE") { (song, artist) -> publish(song, artist) }
     step("le réveil lit ma playlist privée") { tracks = source.tracks(PlaylistId("sp_${SpotifyAccountWorld.PRIVATE}")) }

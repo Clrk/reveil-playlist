@@ -11,7 +11,6 @@ Fonctionnalité: Retrouver ses playlists Spotify en se connectant
     Quand j'ouvre mes playlists Spotify
     Alors on me propose "Titres likés, Morning Acoustic, Discover Weekly"
     Et "Titres likés" compte 214 titres
-    Et "Morning Acoustic" compte 62 titres
 
   Scénario: Une grande bibliothèque est lue en entier, page après page
     Soit ma bibliothèque Spotify contient 120 playlists
@@ -38,11 +37,11 @@ Fonctionnalité: Retrouver ses playlists Spotify en se connectant
     Quand le réveil lit ma playlist privée
     Alors les titres lus sont "Babydoll · Jamie Miller"
 
-  Scénario: L'ancienne forme des réponses de Spotify est encore comprise
-    Soit Spotify répond à l'ancienne façon
-    Et ma playlist privée contient "Babydoll" de "Jamie Miller" et "Holocene" de "Bon Iver"
-    Quand le réveil lit ma playlist privée
-    Alors les titres lus sont "Babydoll · Jamie Miller" puis "Holocene · Bon Iver"
+  Scénario: « Vos épisodes » n'est pas proposé, ni les artistes ou albums suivis
+    Soit ma bibliothèque Spotify contient "Morning Acoustic" de "Thibault" avec 62 titres
+    Et elle contient aussi mes épisodes, un artiste et un album
+    Quand j'ouvre mes playlists Spotify
+    Alors on me propose "Titres likés, Morning Acoustic"
 
   Scénario: Si le compte ne répond plus, une playlist publique se lit encore par sa page
     Soit la connexion à Spotify ne marche plus
