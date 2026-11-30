@@ -9,7 +9,7 @@ import fr.clrk.reveil.core.WakeInfo
 import fr.clrk.reveil.core.bdd.FeatureRunner
 import fr.clrk.reveil.core.bdd.StepRegistry
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.TestFactory
 
 /** Testing API: the music of an alarm somewhere along its preparation. */
@@ -67,12 +67,18 @@ class PreparationTest {
 }
 
 private fun StepRegistry<PreparationWorld>.detailSteps() {
-    step("le détail indique \"([^\"]+)\"") { (text) -> assertTrue(text in preparation.lines) { "${preparation.lines}" } }
-    step("le détail indique seulement \"([^\"]+)\"") { (text) -> assertEquals(listOf(text), preparation.lines) }
-    step("les sections du détail sont (.+)") { (names) ->
-        assertEquals(Regex("\"([^\"]+)\"").findAll(names).map { it.groupValues[1] }.toList(), preparation.sections.map { it.name })
+    step("le détail indique \"([^\"]+)\"") { (text) -> assertEquals(text, preparation.line) }
+    step("le bloc du téléphone est \"([^\"]+)\" avec \"([^\"]+)\"") { (name, songs) ->
+        assertEquals(name to songs, preparation.phone?.let { it.name to shown(it) })
     }
-    step("la section \"([^\"]+)\" contient \"([^\"]+)\"") { (name, songs) ->
-        assertEquals(Formats.list(songs), preparation.sections.single { it.name == name }.titles.map { it.id })
+    step("le bloc du reste est \"([^\"]+)\" avec \"([^\"]+)\"") { (name, songs) ->
+        assertEquals(name to songs, preparation.rest?.let { it.name to shown(it) })
     }
+    step("le reste se résume par \"([^\"]+)\"") { (text) -> assertEquals(text, preparation.rest?.summary) }
+    step("il n'y a pas de bloc du téléphone") { assertNull(preparation.phone) }
+    step("il n'y a pas de bloc du reste") { assertNull(preparation.rest) }
 }
+
+/** « Bloom, Holocene (déjà joué) » : each title of a block, with the note its line carries. */
+private fun shown(block: Preparation.Block): String =
+    block.items.joinToString(", ") { item -> item.title.id + item.kind.note?.let { " ($it)" }.orEmpty() }

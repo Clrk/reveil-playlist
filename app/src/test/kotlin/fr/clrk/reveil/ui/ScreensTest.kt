@@ -218,6 +218,11 @@ class ScreensTest {
     fun titresSpotify() = shot { SpotifyPreparationScreen(spotifyChoice, spotifyReady, "✓ Prête hors ligne") {} }
 
     @Test
+    fun titresSpotifyDeplie() = shot {
+        SpotifyPreparationScreen(spotifyChoice, spotifyReady, "✓ Prête hors ligne", unfolded = true) {}
+    }
+
+    @Test
     fun titresYouTube() = shot {
         SpotifyPreparationScreen(PlaylistChoice(PlaylistId("PLchill"), "Chill matin"), youtubeReady, "✓ Prête hors ligne") {}
     }

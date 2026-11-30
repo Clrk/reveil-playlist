@@ -19,38 +19,50 @@ Fonctionnalité: Suivre la préparation de la musique d'un réveil
     Soit une playlist Spotify de 10 titres dont 10 recherchés
     Quand la préparation télécharge, 3 titres sur 5
     Alors la préparation indique "Préparation… 80 %"
-    Et le détail indique "10 titres retrouvés sur 10 sur YouTube Music"
     Et le détail indique "Téléchargement pour le réveil : 3 sur 5"
 
-  Scénario: Le détail range les titres par section
+  # Le détail tient en deux blocs : ce qui est sur le téléphone pour le réveil, et le reste de la playlist.
+
+  Scénario: Les titres sur le téléphone d'abord, le reste de la playlist ensuite
     Soit une playlist Spotify avec "Bloom" téléchargé, "Holocene" téléchargé, "Riptide" retrouvé et "Inconnu" introuvable
-    Alors les sections du détail sont "Téléchargés pour le réveil (2)", "Retrouvés sur YouTube Music (1 autre)", "Introuvables, ignorés (1)"
-    Et la section "Téléchargés pour le réveil (2)" contient "Bloom, Holocene"
-    Et le détail indique "3 titres retrouvés sur 4 sur YouTube Music"
-    Et le détail indique "2 téléchargés pour le prochain réveil"
+    Alors le détail indique "2 titres sur le téléphone, 3 retrouvés sur 4"
+    Et le bloc du téléphone est "Sur le téléphone pour le réveil (2)" avec "Bloom, Holocene"
+    Et le bloc du reste est "Le reste de la playlist (2)" avec "Riptide, Inconnu (introuvable)"
+    Et le reste se résume par "1 titre retrouvé sur YouTube Music, 1 introuvable."
+
+  Scénario: Un titre déjà entendu reste sur le téléphone jusqu'à son remplacement
+    Soit une playlist Spotify avec "Holocene" déjà joué, "Bloom" téléchargé et "Riptide" retrouvé
+    Alors le bloc du téléphone est "Sur le téléphone pour le réveil (2)" avec "Bloom, Holocene (déjà joué)"
+    Et le reste se résume par "1 titre retrouvé sur YouTube Music."
 
   Scénario: Rien n'est encore téléchargé
     Soit une playlist Spotify avec "Riptide" retrouvé, "Bloom" retrouvé et "Skinny Love" pas encore recherché
-    Alors les sections du détail sont "Retrouvés sur YouTube Music (2)", "Pas encore recherchés (1)"
-    Et le détail indique "Téléchargement la veille du réveil"
+    Alors le détail indique "Téléchargement la veille du réveil, 2 retrouvés sur 3"
+    Et il n'y a pas de bloc du téléphone
+    Et le bloc du reste est "Le reste de la playlist (3)" avec "Riptide, Bloom, Skinny Love (à rechercher)"
+    Et le reste se résume par "2 titres retrouvés sur YouTube Music, 1 pas encore recherché."
 
   Scénario: Pendant la préparation, les titres restants sont en cours de recherche
-    Soit une playlist Spotify avec "Riptide" téléchargé et "Skinny Love" pas encore recherché
+    Soit une playlist Spotify avec "Riptide" téléchargé, "Skinny Love" pas encore recherché et "Flume" pas encore recherché
     Quand la préparation démarre
-    Alors les sections du détail sont "Téléchargés pour le réveil (1)", "Recherche en cours (1)"
-    Et le détail indique "1 téléchargé pour le prochain réveil"
+    Alors le reste se résume par "2 en cours de recherche."
 
-  Scénario: Les titres déjà entendus sont à part : ils seront remplacés
-    Soit une playlist Spotify avec "Bloom" téléchargé, "Holocene" déjà joué et "Riptide" retrouvé
-    Alors les sections du détail sont "Téléchargés pour le réveil (1)", "Déjà joués, bientôt remplacés (1)", "Retrouvés sur YouTube Music (1 autre)"
-    Et le détail indique "2 téléchargés pour le prochain réveil"
-
-  Scénario: Une playlist YouTube Music montre ses titres téléchargés
+  Scénario: Une playlist YouTube Music montre ses titres sur le téléphone
     Soit une playlist YouTube Music de 62 titres avec "Bloom" téléchargé, "Holocene" téléchargé et "Riptide" déjà joué
-    Alors les sections du détail sont "Téléchargés pour le réveil (2)", "Déjà joués, bientôt remplacés (1)"
-    Et le détail indique "3 téléchargés pour le prochain réveil"
-    Et le détail indique "Playlist de 62 titres sur YouTube Music"
+    Alors le détail indique "3 titres sur le téléphone, playlist de 62 titres"
+    Et le bloc du téléphone est "Sur le téléphone pour le réveil (3)" avec "Bloom, Holocene, Riptide (déjà joué)"
+    Et il n'y a pas de bloc du reste
 
   Scénario: Une playlist YouTube Music jamais lue en entier ne dit pas sa taille
     Soit une playlist YouTube Music de 0 titres avec "Bloom" téléchargé
-    Alors le détail indique seulement "1 téléchargé pour le prochain réveil"
+    Alors le détail indique "1 titre sur le téléphone"
+
+  Scénario: Une playlist YouTube Music qui se prépare garde sa ligne tant que rien ne se télécharge
+    Soit une playlist YouTube Music de 62 titres avec "Bloom" téléchargé
+    Quand la préparation démarre
+    Alors le détail indique "1 titre sur le téléphone, playlist de 62 titres"
+
+  Scénario: Une playlist YouTube Music suit son téléchargement
+    Soit une playlist YouTube Music de 62 titres avec "Bloom" téléchargé
+    Quand la préparation télécharge, 2 titres sur 5
+    Alors le détail indique "Téléchargement pour le réveil : 2 sur 5"
