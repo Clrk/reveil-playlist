@@ -78,13 +78,7 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
     val login = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (accounts.connected(ui.source)) ui = ui.withShown(LibraryUi.Loading)
     }
-    LaunchedEffect(ui.library) { if (ui.library == LibraryUi.Loading) ui = ui.copy(library = accounts.load(MusicService.YOUTUBE)) }
-    LaunchedEffect(ui.spotify) { if (ui.spotify == LibraryUi.Loading) ui = ui.copy(spotify = accounts.load(MusicService.SPOTIFY)) }
-    LaunchedEffect(ui.query) {
-        delay(DEBOUNCE_MS)
-        ui = ui.copy(loading = true)
-        ui = ui.copy(result = withContext(Dispatchers.IO) { search(ui.query) }, loading = false)
-    }
+    Loads(ui, accounts) { change -> ui = change(ui) }
     val leave = rememberLeave()
     val flight = LocalFlight.current
     val events = object : PickerEvents {
@@ -103,6 +97,26 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
     }
     Layer(events::close) {
         Appear(leave) { PlaylistPickerScreen(ui, events) }
+    }
+}
+
+/**
+ * Reads the two libraries and runs the search. Each answer is awaited first, then written into the state
+ * of that moment through [update]: the service or tab touched meanwhile stays.
+ */
+@Composable
+private fun Loads(ui: PickerUi, accounts: Accounts, update: ((PickerUi) -> PickerUi) -> Unit) {
+    LaunchedEffect(ui.library) {
+        if (ui.library == LibraryUi.Loading) accounts.load(MusicService.YOUTUBE).let { loaded -> update { it.copy(library = loaded) } }
+    }
+    LaunchedEffect(ui.spotify) {
+        if (ui.spotify == LibraryUi.Loading) accounts.load(MusicService.SPOTIFY).let { loaded -> update { it.copy(spotify = loaded) } }
+    }
+    LaunchedEffect(ui.query) {
+        delay(DEBOUNCE_MS)
+        update { it.copy(loading = true) }
+        val result = withContext(Dispatchers.IO) { search(ui.query) }
+        update { it.copy(result = result, loading = false) }
     }
 }
 
