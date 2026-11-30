@@ -12,6 +12,7 @@ import fr.clrk.reveil.core.CheckedTitle
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.SearchResult
+import fr.clrk.reveil.core.SpotifyPreparation
 import fr.clrk.reveil.core.SpotifyReport
 import fr.clrk.reveil.core.TitleCheck
 import fr.clrk.reveil.display.UpdateBanner
@@ -180,29 +181,40 @@ class ScreensTest {
         playlistId = "sp_37i9dQZF1DXcBWIGoYBM5M", playlistTitle = "Morning Acoustic", playlistCover = null,
     )
 
-    private val spotifyReport = SpotifyReport(
-        listOf(
-            CheckedTitle("Banana Pancakes · Jack Johnson", TitleCheck.FOUND),
-            CheckedTitle("Holocene · Bon Iver", TitleCheck.FOUND),
-            CheckedTitle("Riptide · Vance Joy", TitleCheck.FOUND),
-            CheckedTitle("Morning Song (Spotify Session) · The Lumineers", TitleCheck.MISSING),
-            CheckedTitle("Bloom · The Paper Kites", TitleCheck.FOUND),
-            CheckedTitle("Skinny Love · Birdy", TitleCheck.PENDING),
-            CheckedTitle("Lost in the Light · Bahamas", TitleCheck.PENDING),
-        ),
+    private fun spotifyTitles(pending: TitleCheck) = listOf(
+        CheckedTitle("Banana Pancakes · Jack Johnson", TitleCheck.FOUND, "1"),
+        CheckedTitle("Holocene · Bon Iver", TitleCheck.FOUND, "2"),
+        CheckedTitle("Riptide · Vance Joy", TitleCheck.FOUND, "3"),
+        CheckedTitle("Morning Song (Spotify Session) · The Lumineers", TitleCheck.MISSING, "4"),
+        CheckedTitle("Bloom · The Paper Kites", TitleCheck.FOUND, "5"),
+        CheckedTitle("Skinny Love · Birdy", pending, "6"),
+        CheckedTitle("Lost in the Light · Bahamas", pending, "7"),
     )
 
-    @Test
-    fun editionSpotify() = shot {
-        AlarmEditor(spotifyAlarm, "", noActions, existing = true, now = { sunday }, spotify = { spotifyReport }) {
-            "✓ Prête hors ligne"
-        }
+    private val spotifySearching =
+        SpotifyPreparation(SpotifyReport(spotifyTitles(TitleCheck.PENDING)), setOf("1", "2"), WakeInfo.Download.Running(0, 0))
+    private val spotifyReady = SpotifyPreparation(SpotifyReport(spotifyTitles(TitleCheck.FOUND)), setOf("1", "2", "5", "7"))
+
+    private fun spotifyEditor(preparation: SpotifyPreparation, status: String) = shot {
+        AlarmEditor(spotifyAlarm, "", noActions, existing = true, now = { sunday }, spotify = { preparation }) { status }
     }
 
     @Test
-    fun titresSpotify() = shot {
-        val choice = PlaylistChoice(PlaylistId(spotifyAlarm.playlistId!!), "Morning Acoustic", "Thibault sur Spotify", 7)
-        SpotifyTitlesScreen(choice, spotifyReport) {}
+    fun editionSpotify() = spotifyEditor(spotifyReady, "✓ Prête hors ligne")
+
+    @Test
+    fun editionSpotifyPreparation() = spotifyEditor(spotifySearching, searching)
+
+    private val searching = WakeInfo.download(spotifySearching.download!!, spotifySearching.report)
+
+    private val spotifyChoice = PlaylistChoice(PlaylistId("sp_37i9dQZF1DXcBWIGoYBM5M"), "Morning Acoustic", "Thibault sur Spotify", 7)
+
+    @Test
+    fun titresSpotify() = shot { SpotifyPreparationScreen(spotifyChoice, spotifyReady, "✓ Prête hors ligne") {} }
+
+    @Test
+    fun titresSpotifyPreparation() = shot {
+        SpotifyPreparationScreen(spotifyChoice, spotifySearching, searching) {}
     }
 
     @Test

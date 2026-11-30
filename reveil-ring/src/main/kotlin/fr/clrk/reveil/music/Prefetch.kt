@@ -88,12 +88,22 @@ object PrefetchScheduler {
         enqueue(context, WORK, playlist, Duration.between(now, PrefetchPolicy.at(next.second, now)))
     }
 
+    /** The playlist of the hand-started download, for the screens that follow it. */
+    @Volatile
+    var fetching: String? = null
+        private set
+
     /** Uses its own slot, so it never replaces the evening download of the next alarm. */
-    fun now(context: Context, playlist: String) = enqueue(context, WORK_NOW, playlist, Duration.ZERO)
+    fun now(context: Context, playlist: String) {
+        fetching = playlist
+        enqueue(context, WORK_NOW, playlist, Duration.ZERO)
+    }
 
     /** State of the hand-started download, null when there is none to show. */
     fun nowState(context: Context): Flow<WakeInfo.Download?> =
-        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(WORK_NOW).map { it.firstOrNull()?.let(::toDownload) }
+        WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(WORK_NOW).map { works ->
+            works.firstOrNull()?.let(::toDownload).also { if (it == null) fetching = null }
+        }
 
     private fun toDownload(info: WorkInfo): WakeInfo.Download? = when (info.state) {
         WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> WakeInfo.Download.Waiting

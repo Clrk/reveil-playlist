@@ -42,7 +42,7 @@ import fr.clrk.reveil.core.Recurrence
 import fr.clrk.reveil.core.PlaylistChoice
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.PlaylistLink
-import fr.clrk.reveil.core.SpotifyReport
+import fr.clrk.reveil.core.SpotifyPreparation
 import java.time.DayOfWeek
 import java.time.LocalTime
 
@@ -84,7 +84,7 @@ fun AlarmEditor(
     actions: EditorActions,
     existing: Boolean = false,
     now: () -> ZonedDateTime = ZonedDateTime::now,
-    spotify: (PlaylistId) -> SpotifyReport? = { null },
+    spotify: (PlaylistId) -> SpotifyPreparation? = { null },
     music: (String) -> String? = { null },
 ) {
     val time = rememberTimePickerState(initial.time.hour, initial.time.minute, is24Hour = true)
@@ -100,17 +100,17 @@ fun AlarmEditor(
             }
         }
     }
-    EditorOverlays(state, spotify)
+    EditorOverlays(state, music, spotify)
 }
 
 /** What opens over the editor: the playlist picker, or the titles of a Spotify playlist. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditorOverlays(state: EditorState, spotify: (PlaylistId) -> SpotifyReport?) {
+private fun EditorOverlays(state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyPreparation?) {
     if (state.picking) {
         PlaylistPicker(EDITOR, onPick = { state.playlist = it }, onClose = { state.picking = false })
     }
-    if (state.showingTitles) SpotifyTitlesOf(state, spotify)
+    if (state.showingTitles) SpotifyTitlesOf(state, music, spotify)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,7 +138,7 @@ private fun EditorForm(
     state: EditorState,
     now: () -> ZonedDateTime,
     music: (String) -> String?,
-    spotify: (PlaylistId) -> SpotifyReport?,
+    spotify: (PlaylistId) -> SpotifyPreparation?,
 ) {
     Arrives(order = 0, waits = false) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -192,7 +192,7 @@ private fun AlarmActions(state: EditorState, saved: Alarm?, actions: EditorActio
 private fun skippable(alarm: Alarm) = alarm.enabled && alarm.repeating && alarm.skipped == null
 
 @Composable
-private fun PlaylistField(state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyReport?) {
+private fun PlaylistField(state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyPreparation?) {
     OutlinedCard(Modifier.fillMaxWidth().clickable { state.picking = true }) {
         Column(Modifier.padding(horizontal = 12.dp)) {
             val choice = state.playlist
@@ -205,12 +205,11 @@ private fun PlaylistField(state: EditorState, music: (String) -> String?, spotif
     }
 }
 
-/** The chosen playlist; a Spotify one says how its check goes instead of « Prête » while it runs. */
+/** The chosen playlist and whether it is ready; a Spotify one opens the detail of its preparation. */
 @Composable
-private fun Music(choice: PlaylistChoice, state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyReport?) {
-    val report = spotify(choice.id).takeIf { choice.id.isSpotify }
-    MusicSummary(choice, music(choice.id.value).takeUnless { report?.checking == true })
-    if (choice.id.isSpotify) SpotifyStatus(report) { state.showingTitles = true }
+private fun Music(choice: PlaylistChoice, state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyPreparation?) {
+    MusicSummary(choice, music(choice.id.value))
+    if (spotify(choice.id) != null) SpotifyDetailLink { state.showingTitles = true }
 }
 
 @Composable
@@ -249,17 +248,17 @@ const val EDITOR = "editor"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SpotifyTitlesOf(state: EditorState, spotify: (PlaylistId) -> SpotifyReport?) {
+private fun SpotifyTitlesOf(state: EditorState, music: (String) -> String?, spotify: (PlaylistId) -> SpotifyPreparation?) {
     val choice = state.playlist ?: return
-    val report = spotify(choice.id) ?: return
-    SpotifyTitlesLayer(choice, report) { state.showingTitles = false }
+    val preparation = spotify(choice.id) ?: return
+    SpotifyTitlesLayer(choice, preparation, music(choice.id.value).orEmpty()) { state.showingTitles = false }
 }
 
 /** The titles of a Spotify playlist, over the editor. */
 @Composable
-private fun SpotifyTitlesLayer(choice: PlaylistChoice, report: SpotifyReport, onClose: () -> Unit) {
+private fun SpotifyTitlesLayer(choice: PlaylistChoice, preparation: SpotifyPreparation, status: String, onClose: () -> Unit) {
     val leave = rememberLeave()
     Layer({ leave.then(onClose) }) {
-        Appear(leave) { SpotifyTitlesScreen(choice, report) { leave.then(onClose) } }
+        Appear(leave) { SpotifyPreparationScreen(choice, preparation, status) { leave.then(onClose) } }
     }
 }

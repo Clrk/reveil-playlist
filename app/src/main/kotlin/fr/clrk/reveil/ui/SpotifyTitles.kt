@@ -32,8 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.clrk.reveil.core.CheckedTitle
 import fr.clrk.reveil.core.PlaylistChoice
-import fr.clrk.reveil.core.SpotifyReport
-import fr.clrk.reveil.core.TitleCheck
+import fr.clrk.reveil.core.SpotifyPreparation
+import fr.clrk.reveil.core.WakeInfo
 
 /** A small « SPOTIFY » label next to a playlist that comes from Spotify. */
 @Composable
@@ -57,83 +57,81 @@ fun SpotifyResult(choice: PlaylistChoice, onPick: (PlaylistChoice) -> Unit) {
     }
 }
 
-/** What the alarm editor says under a Spotify playlist. */
+/** Under a Spotify playlist in the alarm editor: opens the detail of its preparation. */
 @Composable
-fun SpotifyStatus(report: SpotifyReport?, onShow: () -> Unit) {
-    Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        report?.let { Text(checkLine(it), fontSize = 13.sp, color = Night.EMBER) }
-        if (report != null) {
-            Text("Voir les titres", Modifier.clickable(onClick = onShow).padding(vertical = 14.dp), fontSize = 14.sp, color = Night.EMBER)
-        }
-    }
+fun SpotifyDetailLink(onShow: () -> Unit) {
+    val area = Modifier.clickable(onClick = onShow).padding(bottom = 8.dp).padding(vertical = 14.dp)
+    Text("Voir le détail", area, fontSize = 14.sp, color = Night.EMBER)
 }
 
-private fun checkLine(report: SpotifyReport) =
-    if (report.checking) "Spotify · vérification : ${report.summary}" else "Spotify · ${report.summary}"
-
-/** Each title of a Spotify playlist and whether YouTube Music has it. */
+/** How the preparation of a Spotify playlist goes: the titles on the phone for the alarm, found on YouTube Music, or missing. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SpotifyTitlesScreen(choice: PlaylistChoice, report: SpotifyReport, onClose: () -> Unit) {
+fun SpotifyPreparationScreen(choice: PlaylistChoice, preparation: SpotifyPreparation, status: String, onClose: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Titres sur YouTube Music") },
+                title = { Text("Préparation du réveil") },
                 navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, "Retour") } },
             )
         },
     ) { padding ->
         LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp)) {
-            item { CheckHeader(choice, report) }
-            items(report.titles) { TitleLine(it) }
-            item {
-                Text(
-                    "Les titres introuvables sont ignorés. Relue chaque soir : les ajouts Spotify suivent.",
-                    Modifier.padding(vertical = 16.dp), fontSize = 12.sp, color = Night.DIM,
-                )
+            item { PreparationHeader(choice, preparation, status) }
+            preparation.sections.forEach { section ->
+                item { Text(section.name, Modifier.padding(top = 18.dp, bottom = 4.dp), fontSize = 13.sp, color = Night.EMBER) }
+                items(section.titles) { TitleLine(it, section.kind) }
             }
+            item { Text(FOOTER, Modifier.padding(vertical = 16.dp), fontSize = 12.sp, color = Night.DIM) }
         }
     }
 }
 
+private const val FOOTER =
+    "Quelques titres tirés au hasard sont gardés sur le téléphone et renouvelés chaque soir : le réveil sonne même hors ligne."
+
 @Composable
-private fun CheckHeader(choice: PlaylistChoice, report: SpotifyReport) {
+private fun PreparationHeader(choice: PlaylistChoice, preparation: SpotifyPreparation, status: String) {
     Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                { report.titles.count { it.check != TitleCheck.PENDING }.toFloat() / report.total.coerceAtLeast(1) },
-                Modifier.size(72.dp), color = Night.EMBER, trackColor = Night.LINE,
-            )
+            CircularProgressIndicator({ done(preparation) }, Modifier.size(72.dp), color = Night.EMBER, trackColor = Night.LINE)
             Cover(choice.thumbnail, Modifier.size(40.dp))
         }
         Column(Modifier.padding(start = 16.dp)) {
             Text(choice.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(report.summary, color = Night.EMBER, fontSize = 14.sp)
-            if (report.checking) Text("Vous pouvez fermer l'application.", color = Night.CAPTION, fontSize = 12.sp)
+            Text(status, color = Night.EMBER, fontSize = 14.sp)
+            Text(preparation.search, color = Night.CAPTION, fontSize = 12.sp)
+            Text(preparation.cache, color = Night.CAPTION, fontSize = 12.sp)
         }
     }
     HorizontalDivider(color = Night.LINE)
 }
 
+/** The ring around the cover: how far the running preparation is, full once nothing runs. */
+private fun done(preparation: SpotifyPreparation): Float =
+    (preparation.download as? WakeInfo.Download.Running)?.let { WakeInfo.percent(it, preparation.report) / PERCENT } ?: 1f
+
+private const val PERCENT = 100f
+
 @Composable
-private fun TitleLine(title: CheckedTitle) {
-    val missing = title.check == TitleCheck.MISSING
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+private fun TitleLine(title: CheckedTitle, kind: SpotifyPreparation.Kind) {
+    val missing = kind == SpotifyPreparation.Kind.MISSING
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             val song = title.title.substringBefore(SEPARATOR)
             Text(song, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (missing) Night.DIM else Night.CREAM)
             val artist = title.title.substringAfter(SEPARATOR, "")
             Text(artist, fontSize = 12.sp, color = Night.CAPTION, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(mark(title.check), Modifier.padding(start = 12.dp), fontSize = 13.sp, color = if (missing) Night.CAPTION else Night.EMBER)
+        Text(mark(kind), Modifier.padding(start = 12.dp), fontSize = 13.sp, color = Night.EMBER)
     }
     HorizontalDivider(color = Night.LINE)
 }
 
 private const val SEPARATOR = " · "
 
-private fun mark(check: TitleCheck) = when (check) {
-    TitleCheck.FOUND -> "✓"
-    TitleCheck.MISSING -> "Introuvable"
-    TitleCheck.PENDING -> "…"
+private fun mark(kind: SpotifyPreparation.Kind) = when (kind) {
+    SpotifyPreparation.Kind.DOWNLOADED -> "✓"
+    SpotifyPreparation.Kind.PENDING -> "…"
+    else -> ""
 }

@@ -8,6 +8,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import fr.clrk.reveil.core.PlaylistId
+import fr.clrk.reveil.core.SpotifyPreparation
+import fr.clrk.reveil.core.SpotifyReport
+import fr.clrk.reveil.music.PrefetchScheduler
+import fr.clrk.reveil.music.SpotifyChecks
 import fr.clrk.reveil.core.WakeInfo
 import fr.clrk.reveil.music.TrackCache
 
@@ -27,26 +31,58 @@ internal class MusicNotes(private val context: Context) {
         scope.launch(Dispatchers.IO) { unused.forEach { TrackCache.clear(context, PlaylistId(it)) } }
     }
 
-    /** Progress of a hand-started download, otherwise how many tracks are ready offline. */
-    fun status(playlist: String, download: WakeInfo.Download?): String =
-        download?.let(WakeInfo::download) ?: WakeInfo.offline(cached(playlist))
+    /** The ids of the titles of [playlist] kept on the phone. */
+    fun downloaded(playlist: String): Set<String> = TrackCache(context, PlaylistId(playlist)).tracks().map { it.id }.toSet()
 
-    fun offline(alarms: List<Alarm>, fetching: String?, download: WakeInfo.Download?): Map<String, String> = alarms.mapNotNull { alarm ->
-        val running = download?.takeIf { on(alarm, fetching) }?.let(WakeInfo::download)
-        (running ?: WakeInfo.offline(alarm, cached(alarm.playlistId)))?.let { alarm.id to it }
-    }.toMap()
+    /** Every playlist with songs on the phone is checked once: those no alarm uses go with the next clean-up. */
+    fun checkStored() = TrackCache.playlists(context).forEach(::leftBehind)
 
-    /** How far the music of each alarm on the [fetching] playlist is prepared, while a download runs. */
-    fun preparing(alarms: List<Alarm>, fetching: String?, download: WakeInfo.Download?): Map<String, Float> {
-        val done = fraction(download) ?: return emptyMap()
-        return alarms.filter { on(it, fetching) }.associate { it.id to done }
+    /** The preparation started by hand, while it runs. */
+    fun preparing(download: WakeInfo.Download?, live: Map<String, SpotifyReport>): Preparing? {
+        val playlist = PrefetchScheduler.fetching ?: return null
+        return download?.let { Preparing(playlist, it, report(PlaylistId(playlist), live)) }
     }
 
-    private fun on(alarm: Alarm, fetching: String?) = fetching != null && alarm.playlistId == fetching
+    /** What the detail page of a Spotify playlist shows; null for any other playlist, or one never read. */
+    fun preparation(playlist: PlaylistId, live: Map<String, SpotifyReport>, running: Preparing?): SpotifyPreparation? {
+        val download = running?.takeIf { it.playlist == playlist.value }?.download
+        return report(playlist, live)?.let { SpotifyPreparation(it, downloaded(playlist.value), download) }
+    }
 
-    private fun fraction(download: WakeInfo.Download?): Float? = when (download) {
-        is WakeInfo.Download.Running -> download.done.toFloat() / download.total.coerceAtLeast(1)
-        WakeInfo.Download.Waiting -> 0f
-        else -> null
+    private fun report(playlist: PlaylistId, live: Map<String, SpotifyReport>): SpotifyReport? =
+        playlist.takeIf { it.isSpotify }?.let { SpotifyChecks.report(context, it, live) }
+
+    /** Progress of the preparation running for this playlist, otherwise whether it is ready offline. */
+    fun status(playlist: String, running: Preparing?): String =
+        running?.takeIf { it.playlist == playlist }?.text ?: WakeInfo.offline(cached(playlist))
+
+    fun offline(alarms: List<Alarm>, running: Preparing?): Map<String, String> = alarms.mapNotNull { alarm ->
+        val text = running?.takeIf { it.playlist == alarm.playlistId }?.text
+        (text ?: WakeInfo.offline(alarm, cached(alarm.playlistId)))?.let { alarm.id to it }
+    }.toMap()
+
+    /** How far the music of each alarm on the playlist being prepared is, while a download runs. */
+    fun preparing(alarms: List<Alarm>, running: Preparing?): Map<String, Float> {
+        val done = running?.fraction ?: return emptyMap()
+        return alarms.filter { it.playlistId == running.playlist }.associate { it.id to done }
+    }
+}
+
+/** The preparation started by hand: its playlist, its download and, for a Spotify playlist, the check of its titles. */
+internal data class Preparing(val playlist: String, val download: WakeInfo.Download, val spotify: SpotifyReport?) {
+    val text: String get() = WakeInfo.download(download, spotify)
+
+    val fraction: Float?
+        get() = when (download) {
+            is WakeInfo.Download.Running -> running(download)
+            WakeInfo.Download.Waiting -> 0f
+            else -> null
+        }
+
+    private fun running(state: WakeInfo.Download.Running): Float =
+        spotify?.let { WakeInfo.percent(state, it) / PERCENT } ?: (state.done.toFloat() / state.total.coerceAtLeast(1))
+
+    private companion object {
+        const val PERCENT = 100f
     }
 }

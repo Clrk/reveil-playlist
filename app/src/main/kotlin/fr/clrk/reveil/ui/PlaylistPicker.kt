@@ -57,7 +57,7 @@ import fr.clrk.reveil.core.SearchResult
 import fr.clrk.reveil.SpotifyWeb
 import fr.clrk.reveil.music.NewPipePlaylistSearch
 import fr.clrk.reveil.music.SpotifyAccount
-import fr.clrk.reveil.music.SpotifyChecks
+import fr.clrk.reveil.music.PrefetchScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -92,7 +92,7 @@ fun PlaylistPicker(landing: String, onPick: (PlaylistChoice) -> Unit, onClose: (
         override fun tab(tab: PickerTab) { ui = ui.copy(tab = tab) }
         override fun source(source: MusicService) { ui = ui.copy(source = source) }
         override fun pick(choice: PlaylistChoice) {
-            if (choice.id.isSpotify) SpotifyChecks.start(context, choice.id)
+            if (choice.id.isSpotify) PrefetchScheduler.now(context, choice.id.value)
             flight.takeOff(spot(choice), landing, choice.thumbnail)
             onPick(choice)
             leave.then(onClose)

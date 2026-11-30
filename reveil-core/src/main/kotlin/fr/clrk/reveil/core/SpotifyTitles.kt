@@ -43,12 +43,13 @@ class SpotifyMemory(private val store: TextStore) {
 /** Where a Spotify title stands on YouTube Music. */
 enum class TitleCheck { FOUND, MISSING, PENDING }
 
-data class CheckedTitle(val title: String, val check: TitleCheck)
+data class CheckedTitle(val title: String, val check: TitleCheck, val id: String = "")
 
 /** How the check of a playlist's titles is going: « 41 titres retrouvés sur 62 ». */
 data class SpotifyReport(val titles: List<CheckedTitle>) {
     val total: Int get() = titles.size
     val found: Int get() = titles.count { it.check == TitleCheck.FOUND }
+    val checked: Int get() = titles.count { it.check != TitleCheck.PENDING }
     val checking: Boolean get() = titles.any { it.check == TitleCheck.PENDING }
     val missing: List<String> get() = titles.filter { it.check == TitleCheck.MISSING }.map { it.title }
     val summary: String get() = if (found > 1) "$found titres retrouvés sur $total" else "$found titre retrouvé sur $total"
@@ -84,7 +85,7 @@ class SpotifyTitles(private val memory: SpotifyMemory, private val search: Track
         return id
     }
 
-    private fun report(tracks: List<Track>) = SpotifyReport(tracks.map { CheckedTitle(it.title, state(it)) })
+    private fun report(tracks: List<Track>) = SpotifyReport(tracks.map { CheckedTitle(it.title, state(it), it.id) })
 
     private fun state(track: Track): TitleCheck = when (memory.match(track)) {
         null -> TitleCheck.PENDING
