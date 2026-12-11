@@ -19,6 +19,7 @@ import fr.clrk.reveil.display.MorningLight
 import fr.clrk.reveil.display.RecordChange
 import fr.clrk.reveil.display.Sky
 import fr.clrk.reveil.display.SleeveSpot
+import fr.clrk.reveil.display.SleeveText
 import fr.clrk.reveil.display.Tonearm
 import fr.clrk.reveil.ui.ring.Label
 import fr.clrk.reveil.ui.ring.MorningScene
@@ -90,7 +91,8 @@ class RingScreensTest {
 
     private fun scene(sky: Sky, seconds: Float, arm: ArmPose, sleeve: SleeveSpot? = null) = paparazzi.settled {
         val stage = MorningLight(60).at(Duration.ofMillis((seconds * 1000).toLong()))
-        val state = SceneState(stage, sky, Label(thumbnail()), 35f, arm, seconds, sleeve)
+        val label = Label(thumbnail(), text = SleeveText("Veridis Quo", "Daft Punk · Discovery"))
+        val state = SceneState(stage, sky, label, 35f, arm, seconds, sleeve)
         MorningScene(state, Modifier.fillMaxSize().background(Night.BG))
     }
 

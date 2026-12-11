@@ -12,6 +12,7 @@ import coil3.compose.rememberAsyncImagePainter
 import fr.clrk.reveil.alarm.RingState
 import fr.clrk.reveil.display.ArmPose
 import fr.clrk.reveil.display.RecordChange
+import fr.clrk.reveil.display.SleeveText
 import fr.clrk.reveil.display.Tonearm
 import fr.clrk.reveil.display.Turntable
 
@@ -30,7 +31,7 @@ fun rememberDeck(ui: RingState.Ui, ms: Long, slide: Float, fixed: Boolean): Deck
     val spin = if (fixed) Turntable.angle(ms) else rememberSpin(speed)
     val cover = rememberAsyncImagePainter(ui.cover).takeIf { ui.cover != null }
     val previous = rememberAsyncImagePainter(ui.previousCover).takeIf { ui.previousCover != null }
-    val label = Label(cover, previous, change?.newCover(ms) ?: 1f)
+    val label = Label(cover, previous, change?.newCover(ms) ?: 1f, SleeveText.of(ui.trackTitle, ui.playlistTitle))
     return Deck(label, spin, if (slide > 0f) Tonearm.pose(slide) else riding(change, ms, spin, speed))
 }
 

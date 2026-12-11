@@ -37,6 +37,7 @@ import fr.clrk.reveil.display.RainRunners
 import fr.clrk.reveil.display.Sky
 import fr.clrk.reveil.display.SleeveRain
 import fr.clrk.reveil.display.SleeveSpot
+import fr.clrk.reveil.display.SleeveText
 
 /** Plate size of the Gemini pictures, and the x the screen is centred on (the turntable). */
 internal const val PLATE_W = 572f
@@ -116,7 +117,12 @@ data class SceneState(
 )
 
 /** The record label: the track [cover], set down in a fade over the [previous] one while [blend] goes 0 to 1. */
-data class Label(val cover: Painter?, val previous: Painter? = null, val blend: Float = 1f)
+data class Label(
+    val cover: Painter?,
+    val previous: Painter? = null,
+    val blend: Float = 1f,
+    val text: SleeveText? = null,
+)
 
 /** The room at dawn: the night picture, lit up by the morning picture of today's sky as the light rises. */
 @Composable
@@ -308,8 +314,8 @@ private const val SWEEP_X0 = 40f
 private const val SWEEP_Y0 = 620f
 private const val SWEEP_X1 = 660f
 private const val SWEEP_Y1 = 770f
-private const val LABEL_X = 305.8f
-private const val LABEL_Y = 660.3f
-private const val LABEL_R = 37.5f
-private const val LABEL_SQUASH = 0.485f
+private const val LABEL_X = 304.5f
+private const val LABEL_Y = 660.6f
+private const val LABEL_R = 42.0f
+private const val LABEL_SQUASH = 0.52f
 private const val LABEL_TILT = 1.5f
