@@ -32,7 +32,7 @@ class Updater(private val context: Context) {
     fun start(update: Update) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return context.startActivity(browser(update))
         val request = DownloadManager.Request(update.apk.toUri())
-            .setTitle("Réveil Playlist ${update.version}")
+            .setTitle("Face B ${update.version}")
             .setMimeType(APK)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, UpdateBanner.fileName(update.version))

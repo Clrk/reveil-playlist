@@ -1,4 +1,4 @@
-# Réveil Playlist
+# Face B
 
 Un réveil, une playlist qui lit en aléatoire, un vinyle qui tourne
 
