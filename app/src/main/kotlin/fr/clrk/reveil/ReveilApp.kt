@@ -16,6 +16,8 @@ import fr.clrk.reveil.core.PlaylistSource
 import fr.clrk.reveil.core.SpotifyMatching
 import fr.clrk.reveil.core.SpotifyMemory
 import fr.clrk.reveil.core.SpotifyTitles
+import fr.clrk.reveil.core.TrackCover
+import fr.clrk.reveil.core.WebPage
 import fr.clrk.reveil.core.WithSpotify
 import fr.clrk.reveil.core.spotifySource
 import fr.clrk.reveil.core.StreamResolver
@@ -79,7 +81,13 @@ class ReveilApp : Application(), RingHost {
     /** The evening download also fetches tomorrow's weather. */
     override fun beforePrefetch() = WeatherRepository(this).refresh()
 
-    override fun coverOf(track: Track) = matching.youtube(track)?.let(RingState::coverOf)
+    private val covers by lazy {
+        TrackCover(WebPage { url -> Http.client.text(url).orEmpty() }) { track ->
+            matching.youtube(track)?.let(RingState::coverOf)
+        }
+    }
+
+    override fun coverOf(track: Track) = covers.of(track)
 
     /** YouTube's health survives restarts in the same preferences as before. */
     private inner class PrefsHealthStore : HealthStore {
