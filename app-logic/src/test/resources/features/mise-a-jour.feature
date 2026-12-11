@@ -70,7 +70,7 @@ Fonctionnalité: Mise à jour depuis GitHub
     Alors le bandeau dit "Le téléchargement de la version 0.9.12 a échoué" avec le bouton "Réessayer"
 
   Scénario: Une fois la nouvelle version installée, une notification rouvre l'app
-    Alors après l'installation de la version "0.9.12", la notification dit "Réveil Playlist est à jour" et "Version 0.9.12 installée. Touchez pour ouvrir."
+    Alors après l'installation de la version "0.9.12", la notification dit "Face B est à jour" et "Version 0.9.12 installée. Touchez pour ouvrir."
 
   Scénario: Le fichier porte le numéro de la version
     Alors le fichier de la version "0.9.12" s'appelle "reveil-playlist-0.9.12.apk"
