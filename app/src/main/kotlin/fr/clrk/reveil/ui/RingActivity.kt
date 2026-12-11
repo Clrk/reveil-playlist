@@ -45,7 +45,7 @@ class RingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val ui by RingState.ui.collectAsStateWithLifecycle()
-            LaunchedEffect(ui) { if (ui == null) finish() }
+            LaunchedEffect(ui) { if (ui == null) finishAndRemoveTask() }
             ui?.let { RingScreen(it, send = ::send) }
         }
     }
