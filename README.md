@@ -2,7 +2,9 @@
 
 Un réveil, une playlist qui lit en aléatoire, un vinyle qui tourne
 
-https://github.com/user-attachments/assets/6b93ac74-6eba-49f8-918b-5fc5ff1955f3
+<p align="center">
+  <img src="docs/sonnerie.gif" width="280" alt="Aperçu du réveil avec pochette vinyle">
+</p>
 
 
 
