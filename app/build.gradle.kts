@@ -13,8 +13,8 @@ android {
         applicationId = "fr.clrk.reveil"
         minSdk = 28
         targetSdk = 36
-        versionCode = 32
-        versionName = "0.9.16"
+        versionCode = 33
+        versionName = "0.9.17"
         // A test build says which one it is (-Ptest=14 gives « 0.9.16-test14 » in the phone's app info).
         versionNameSuffix = providers.gradleProperty("test").map { "-test$it" }.orNull
     }
