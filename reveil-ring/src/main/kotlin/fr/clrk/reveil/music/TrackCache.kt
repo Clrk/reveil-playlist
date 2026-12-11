@@ -31,7 +31,6 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
         fetch.ranged(streamUrl, temp)
         temp.renameTo(file(track.id))
         writeTitles(titles() + (track.id to track.title))
-        covers.store(track)
     }
 
     fun remove(id: String) {
