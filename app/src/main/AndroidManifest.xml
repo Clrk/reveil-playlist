@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -21,9 +22,16 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:label="@string/app_name"
-        android:theme="@style/Theme.Reveil">
+        android:theme="@style/Theme.Reveil"
+        tools:ignore="LockedOrientationActivity,DiscouragedApi">
 
-        <activity android:name=".ui.MainActivity" android:exported="true">
+        <!-- Every screen stays upright: the app is used on a phone, often lying in bed.
+             Locking the orientation is a deliberate choice, hence the lint checks ignored above. -->
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -40,11 +48,18 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
             android:showWhenLocked="true"
             android:turnScreenOn="true" />
 
-        <activity android:name=".ui.LoginActivity" android:exported="false" />
-        <activity android:name=".ui.SpotifyLoginActivity" android:exported="false" />
+        <activity
+            android:name=".ui.LoginActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".ui.SpotifyLoginActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
         <receiver android:name=".update.UpdatedReceiver" android:exported="false">
             <intent-filter>
