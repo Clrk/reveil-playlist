@@ -36,18 +36,18 @@ class PrefetchWorker(context: Context, params: WorkerParameters) : CoroutineWork
         host.beforePrefetch()
         val playlist = PlaylistId(inputData.getString(KEY_PLAYLIST) ?: return@withContext Result.failure())
         val tracks = runCatching { host.playlists.tracks(playlist) }.getOrNull() ?: return@withContext report(null, 0)
-        refresh(TrackCache(applicationContext, playlist), tracks)
+        refresh(playlist, TrackCache(applicationContext, playlist), tracks)
     }
 
     /** Tracks kept too long are renewed like tracks already heard: only once a new one has arrived. */
-    private suspend fun refresh(cache: TrackCache, tracks: List<Track>): Result {
+    private suspend fun refresh(playlist: PlaylistId, cache: TrackCache, tracks: List<Track>): Result {
         val rules = applicationContext.ringHost.library
         val renew = cache.played() + rules.expired(cache.stored(), Instant.now())
         val plan = PrefetchPolicy.plan(tracks, cache.tracks(), renew, rules.tracks, Random.Default, cache.known())
         val stored = store(plan.download, cache)
         plan.evictAfter(stored).forEach { cache.remove(it.id) }
         rules.overSize(cache.stored()).forEach(cache::remove)
-        cache.covers.storeMissing(cache.tracks())
+        PrefetchScheduler.covers(applicationContext, playlist.value)
         if (cache.played().size >= tracks.size - rules.tracks) cache.forgetPlayed()
         val report = PrefetchOutcome.of(plan.download.size, stored, byHand)
         if (report.upToDate) cache.remember(tracks)
@@ -78,10 +78,21 @@ class PrefetchWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
+/** Fetches missing covers in the background after audio tracks are already ready on the phone. */
+class CoverWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val playlist = PlaylistId(inputData.getString(PrefetchWorker.KEY_PLAYLIST) ?: return@withContext Result.failure())
+        val cache = TrackCache(applicationContext, playlist)
+        cache.covers.storeMissing(cache.tracks())
+        Result.success()
+    }
+}
+
 object PrefetchScheduler {
     private const val WORK = "prefetch"
     private const val WORK_NOW = "prefetch-now"
     private const val WORK_AFTER = "prefetch-after-ring"
+    private const val WORK_COVERS = "prefetch-covers-"
 
     fun reschedule(context: Context, next: Pair<Alarm, ZonedDateTime>?) {
         val playlist = next?.first?.playlistId ?: return WorkManager.getInstance(context).cancelUniqueWork(WORK).let { }
@@ -103,6 +114,15 @@ object PrefetchScheduler {
     /** Once an alarm is stopped, the titles just heard are replaced without waiting for the evening. */
     fun afterRing(context: Context, playlist: String?) {
         playlist?.let { enqueue(context, WORK_AFTER, it, Duration.ZERO) }
+    }
+
+    /** Downloads missing album covers quietly after audio preparation has finished. */
+    fun covers(context: Context, playlist: String) {
+        val request = OneTimeWorkRequestBuilder<CoverWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(workDataOf(PrefetchWorker.KEY_PLAYLIST to playlist))
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork("$WORK_COVERS$playlist", ExistingWorkPolicy.REPLACE, request)
     }
 
     /** State of the hand-started download, null when there is none to show. */
