@@ -50,6 +50,23 @@ class PluieWorld {
         after = drop.head(to)
         trail = drop.trail(to)
     }
+
+    fun lookWall(from: Float, to: Float) {
+        val wall = RainRunners.VERTICAL.first()
+        before = wall.head(from)
+        after = wall.head(to)
+    }
+
+    fun assertSlowsAndResumes() {
+        val slowest = speeds.indexOf(speeds.min())
+        assertTrue(speeds.min() < speeds.max() * 0.1f, "speeds=$speeds")
+        assertTrue(speeds.drop(slowest).max() > speeds.max() * 0.5f, "never starts again")
+    }
+
+    fun assertWallMovedDown() {
+        assertTrue(after!!.y > before!!.y, "$before -> $after")
+        assertTrue(RainRunners.verticalAt(5f).isNotEmpty())
+    }
 }
 
 class PluieTest {
@@ -61,11 +78,7 @@ class PluieTest {
         step("elle est allée vers le haut, moins que vers la gauche") { assertRisesLessThanItGoesLeft() }
         step("son ombre est orientée dans le sens de sa course") { assertStretchedAlongItsRun() }
         step("on suit une goutte pendant qu'elle glisse") { follow() }
-        step("elle ralentit presque jusqu'à s'arrêter puis repart") {
-            val slowest = speeds.indexOf(speeds.min())
-            assertTrue(speeds.min() < speeds.max() * 0.1f, "speeds=$speeds")
-            assertTrue(speeds.drop(slowest).max() > speeds.max() * 0.5f, "never starts again")
-        }
+        step("elle ralentit presque jusqu'à s'arrêter puis repart") { assertSlowsAndResumes() }
         step("des gouttelettes sont restées entre son départ et elle") {
             assertTrue(trail.isNotEmpty() && trail.all { it.x in after!!.x..before!!.x && it.opacity > 0f }, "trail=$trail")
         }
@@ -77,5 +90,7 @@ class PluieTest {
         step("jamais plus de \"(\\d+)\" gouttes ne glissent à la fois") { (n) -> assertTrue(moving.max() <= n.toInt(), "moving=$moving") }
         step("en moyenne moins d'une goutte glisse à la fois") { assertTrue(moving.average() < 1.0, "avg=${moving.average()}") }
         step("au moins une goutte a glissé") { assertTrue(moving.any { it > 0 }) }
+        step("on regarde une goutte sur le mur à \"([\\d.]+)\" s puis à \"([\\d.]+)\" s") { (a, b) -> lookWall(a.toFloat(), b.toFloat()) }
+        step("elle est descendue sur le mur") { assertWallMovedDown() }
     }
 }

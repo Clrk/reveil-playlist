@@ -18,6 +18,7 @@ import fr.clrk.reveil.display.HalfDay
 import fr.clrk.reveil.display.MorningLight
 import fr.clrk.reveil.display.RecordChange
 import fr.clrk.reveil.display.Sky
+import fr.clrk.reveil.display.SleeveSpot
 import fr.clrk.reveil.display.Tonearm
 import fr.clrk.reveil.ui.ring.Label
 import fr.clrk.reveil.ui.ring.MorningScene
@@ -38,10 +39,15 @@ class RingScreensTest {
     private fun ring(sky: Sky?, seconds: Long, snooze: String? = "10 min · encore 3 fois") =
         ring(sky, Duration.ofSeconds(seconds), snooze)
 
-    private fun ring(sky: Sky?, time: Duration, snooze: String? = "10 min · encore 3 fois") = paparazzi.settled {
+    private fun ring(
+        sky: Sky?,
+        time: Duration,
+        snooze: String? = "10 min · encore 3 fois",
+        sleeve: SleeveSpot = SleeveSpot.RIGHT_WALL,
+    ) = paparazzi.settled {
         val weather = sky?.let { DayWeather(HalfDay(it, 4), HalfDay(Sky.CLEAR, 11)) }
         val ui = RingState.Ui(snooze, weather = weather)
-        RingScreen(ui, LocalTime.of(7, 0), friday, time) {}
+        RingScreen(ui, LocalTime.of(7, 0), friday, time, sleeve) {}
     }
 
     @Test
@@ -82,17 +88,20 @@ class RingScreensTest {
 
     private fun paint(color: Color) = Paint().also { it.color = color }
 
-    private fun scene(sky: Sky, seconds: Float, arm: ArmPose) = paparazzi.settled {
+    private fun scene(sky: Sky, seconds: Float, arm: ArmPose, sleeve: SleeveSpot? = null) = paparazzi.settled {
         val stage = MorningLight(60).at(Duration.ofMillis((seconds * 1000).toLong()))
-        val state = SceneState(stage, sky, Label(thumbnail()), 35f, arm, seconds)
+        val state = SceneState(stage, sky, Label(thumbnail()), 35f, arm, seconds, sleeve)
         MorningScene(state, Modifier.fillMaxSize().background(Night.BG))
     }
 
     @Test
-    fun platinePochetteEtPluie() = scene(Sky.RAIN, 60f, Tonearm.pose(0f))
+    fun platinePochetteEtPluie() = scene(Sky.RAIN, 60f, Tonearm.pose(0f), SleeveSpot.RIGHT_WALL)
 
     @Test
-    fun platinePluieQuiAGlisse() = scene(Sky.RAIN, 75f, Tonearm.pose(0f))
+    fun platinePluieQuiAGlisse() = scene(Sky.RAIN, 75f, Tonearm.pose(0f), SleeveSpot.FLAT)
+
+    @Test
+    fun platinePochetteGauche() = scene(Sky.FROST, 60f, Tonearm.pose(0f), SleeveSpot.LEFT_WALL)
 
     @Test
     fun platineBrasSouleve() = scene(Sky.CLEAR, 60f, Tonearm.pose(0.3f))
@@ -101,7 +110,7 @@ class RingScreensTest {
     fun sonnerieChangementDeDisque() = paparazzi.settled {
         val weather = DayWeather(HalfDay(Sky.CLEAR, 4), HalfDay(Sky.CLEAR, 11))
         val ui = RingState.Ui("10 min · encore 3 fois", weather = weather, change = RecordChange(60_000))
-        RingScreen(ui, LocalTime.of(7, 1), friday, Duration.ofMillis(61_000)) {}
+        RingScreen(ui, LocalTime.of(7, 1), friday, Duration.ofMillis(61_000), SleeveSpot.RIGHT_WALL) {}
     }
 
     @Test

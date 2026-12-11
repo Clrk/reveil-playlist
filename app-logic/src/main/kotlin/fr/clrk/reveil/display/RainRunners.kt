@@ -14,7 +14,12 @@ data class DropShadow(val x: Float, val y: Float, val radius: Float, val opacity
  * (slowing almost to a halt between them), vanishes, and its trail of droplets fades before it starts over.
  * A drop lower on the glass casts its shadow nearer the window, so on the turntable it runs left and a little up.
  */
-class RainRunner(private val path: Path, rhythm: Rhythm) {
+class RainRunner(
+    private val path: Path,
+    rhythm: Rhythm,
+    private val dirX: Float = DIR_X,
+    private val dirY: Float = DIR_Y,
+) {
     /** Where the shadow starts on the picture, how far it runs, and in how many jerks. */
     data class Path(val x: Float, val y: Float, val length: Float, val jerks: Int)
 
@@ -79,16 +84,20 @@ class RainRunner(private val path: Path, rhythm: Rhythm) {
 
     private fun at(d: Float, radius: Float, opacity: Float, stretch: Float): DropShadow {
         val wobble = WOBBLE * sin(d / WOBBLE_WAVE + jerks)
-        return DropShadow(path.x + DIR_X * d - DIR_Y * wobble, path.y + DIR_Y * d + DIR_X * wobble, radius, opacity, stretch)
+        return DropShadow(path.x + dirX * d - dirY * wobble, path.y + dirY * d + dirX * wobble, radius, opacity, stretch)
     }
 
     companion object {
         private val NORM = hypot(1f, 0.35f)
         private val DIR_X = -1f / NORM
         private val DIR_Y = -0.35f / NORM
+        private val V_NORM = hypot(0.22f, 1f)
+        internal val V_DIR_X = -0.22f / V_NORM
+        internal val V_DIR_Y = 1f / V_NORM
 
         /** Direction of the run on the picture, in degrees clockwise from the right: shadows stretch along it. */
         val RUN_DEGREES = (Math.toDegrees(atan2(DIR_Y, DIR_X).toDouble()).toFloat() + Turntable.TURN) % Turntable.TURN
+        val VERTICAL_DEGREES = (Math.toDegrees(atan2(V_DIR_Y, V_DIR_X).toDouble()).toFloat() + Turntable.TURN) % Turntable.TURN
         private const val APPEAR = 0.4f
         private const val VANISH = 0.6f
         private const val FADE = 5f
@@ -121,5 +130,13 @@ object RainRunners {
         RainRunner(RainRunner.Path(330f, 700f, 120f, 3), RainRunner.Rhythm(29f, 17f, 3f, 5f)),
     )
 
+    val VERTICAL = listOf(
+        RainRunner(RainRunner.Path(430f, 470f, 140f, 3), RainRunner.Rhythm(24f, 0f, 2f, 4.5f), RainRunner.V_DIR_X, RainRunner.V_DIR_Y),
+        RainRunner(RainRunner.Path(465f, 495f, 130f, 4), RainRunner.Rhythm(29f, 11f, 2.5f, 5f), RainRunner.V_DIR_X, RainRunner.V_DIR_Y),
+        RainRunner(RainRunner.Path(395f, 505f, 110f, 3), RainRunner.Rhythm(26f, 19f, 2f, 4.2f), RainRunner.V_DIR_X, RainRunner.V_DIR_Y),
+    )
+
     fun at(seconds: Float): List<DropShadow> = ALL.flatMap { it.trail(seconds) + listOfNotNull(it.head(seconds)) }
+
+    fun verticalAt(seconds: Float): List<DropShadow> = VERTICAL.flatMap { it.trail(seconds) + listOfNotNull(it.head(seconds)) }
 }

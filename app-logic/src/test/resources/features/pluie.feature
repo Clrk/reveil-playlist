@@ -39,3 +39,7 @@ Fonctionnalité: Quelques gouttes glissent sur la vitre et leur ombre traverse l
     Alors en moyenne moins d'une goutte glisse à la fois
     Et jamais plus de "4" gouttes ne glissent à la fois
     Et au moins une goutte a glissé
+
+  Scénario: Sur une pochette appuyée au mur, l'ombre de la goutte descend
+    Quand on regarde une goutte sur le mur à "0" s puis à "6" s
+    Alors elle est descendue sur le mur
