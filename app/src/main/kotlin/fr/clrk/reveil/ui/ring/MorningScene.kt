@@ -17,9 +17,6 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.ImageShader
-import androidx.compose.ui.graphics.ShaderBrush
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,6 +35,8 @@ import fr.clrk.reveil.display.DropShadow
 import fr.clrk.reveil.display.RainRunner
 import fr.clrk.reveil.display.RainRunners
 import fr.clrk.reveil.display.Sky
+import fr.clrk.reveil.display.SleeveRain
+import fr.clrk.reveil.display.SleeveSpot
 
 /** Plate size of the Gemini pictures, and the x the screen is centred on (the turntable). */
 internal const val PLATE_W = 572f
@@ -50,34 +49,71 @@ private class Plates(
     val pink: ImageBitmap,
     val gold: ImageBitmap,
     val weather: Map<Sky, ImageBitmap>,
-    val rain: Rain,
+    val rainPatch: ImageBitmap,
+    val sleeve: Sleeve?,
 )
 
-/** Still drop shadows (a tile multiplied on the light) and where the light falls on the turntable. */
-private class Rain(val drops: ImageBitmap, val patch: ImageBitmap)
+private data class PlateIds(
+    val night: Int,
+    val pink: Int,
+    val gold: Int,
+    val rain: Int,
+    val snow: Int,
+    val cloudy: Int,
+    val frost: Int,
+)
+
+private fun plateIdsOf(spot: SleeveSpot?): PlateIds = when (spot) {
+    null -> PlateIds(
+        R.drawable.scene_nuit, R.drawable.scene_rose, R.drawable.scene_dore,
+        R.drawable.scene_averse, R.drawable.scene_neige, R.drawable.scene_nuages, R.drawable.scene_gel,
+    )
+    SleeveSpot.RIGHT_WALL -> PlateIds(
+        R.drawable.scene_droite_nuit, R.drawable.scene_droite_rose, R.drawable.scene_droite_dore,
+        R.drawable.scene_droite_averse, R.drawable.scene_droite_neige, R.drawable.scene_droite_nuages, R.drawable.scene_droite_gel,
+    )
+    SleeveSpot.LEFT_WALL -> PlateIds(
+        R.drawable.scene_gauche_nuit, R.drawable.scene_gauche_rose, R.drawable.scene_gauche_dore,
+        R.drawable.scene_gauche_averse, R.drawable.scene_gauche_neige, R.drawable.scene_gauche_nuages, R.drawable.scene_gauche_gel,
+    )
+    SleeveSpot.FLAT -> PlateIds(
+        R.drawable.scene_plat_nuit, R.drawable.scene_plat_rose, R.drawable.scene_plat_dore,
+        R.drawable.scene_plat_averse, R.drawable.scene_plat_neige, R.drawable.scene_plat_nuages, R.drawable.scene_plat_gel,
+    )
+}
 
 @Composable
-private fun plates() = Plates(
-    ImageBitmap.imageResource(R.drawable.scene_nuit),
-    ImageBitmap.imageResource(R.drawable.scene_rose),
-    ImageBitmap.imageResource(R.drawable.scene_dore),
-    mapOf(
-        Sky.RAIN to ImageBitmap.imageResource(R.drawable.scene_averse),
-        Sky.SNOW to ImageBitmap.imageResource(R.drawable.scene_neige),
-        Sky.CLOUDY to ImageBitmap.imageResource(R.drawable.scene_nuages),
-        Sky.FROST to ImageBitmap.imageResource(R.drawable.scene_gel),
-    ),
-    Rain(
-        ImageBitmap.imageResource(R.drawable.rain_drops_a),
+private fun plates(spot: SleeveSpot?): Plates {
+    val ids = plateIdsOf(spot)
+    return Plates(
+        ImageBitmap.imageResource(ids.night),
+        ImageBitmap.imageResource(ids.pink),
+        ImageBitmap.imageResource(ids.gold),
+        mapOf(
+            Sky.RAIN to ImageBitmap.imageResource(ids.rain),
+            Sky.SNOW to ImageBitmap.imageResource(ids.snow),
+            Sky.CLOUDY to ImageBitmap.imageResource(ids.cloudy),
+            Sky.FROST to ImageBitmap.imageResource(ids.frost),
+        ),
         ImageBitmap.imageResource(R.drawable.rain_patch),
-    ),
-)
+        spot?.let { sleeveAssets(it) },
+    )
+}
 
 /**
  * What the room shows: today's [sky] lit to [light]; the record label is the track [cover] turned by [spin] degrees;
- * the tonearm follows [arm]; [seconds] since the ring started slides the rain drop shadows.
+ * the tonearm follows [arm]; [seconds] since the ring started slides the rain drop shadows;
+ * [sleeve] places a blank vinyl sleeve in the room (null = no sleeve) onto which the track cover is printed.
  */
-data class SceneState(val light: LightStage, val sky: Sky, val cover: Label, val spin: Float, val arm: ArmPose, val seconds: Float = 0f)
+data class SceneState(
+    val light: LightStage,
+    val sky: Sky,
+    val cover: Label,
+    val spin: Float,
+    val arm: ArmPose,
+    val seconds: Float = 0f,
+    val sleeve: SleeveSpot? = null,
+)
 
 /** The record label: the track [cover], set down in a fade over the [previous] one while [blend] goes 0 to 1. */
 data class Label(val cover: Painter?, val previous: Painter? = null, val blend: Float = 1f)
@@ -85,7 +121,7 @@ data class Label(val cover: Painter?, val previous: Painter? = null, val blend: 
 /** The room at dawn: the night picture, lit up by the morning picture of today's sky as the light rises. */
 @Composable
 fun MorningScene(state: SceneState, modifier: Modifier) {
-    val plates = plates()
+    val plates = plates(state.sleeve)
     Canvas(modifier) {
         val scale = size.height / PLATE_H
         translate(left = size.width / 2 - FOCUS_X * scale) {
@@ -98,6 +134,7 @@ private fun DrawScope.room(plates: Plates, state: SceneState) {
     val light = state.light
     val sunny = state.sky == Sky.CLEAR
     plate(plates.night)
+    drawSleeve(plates, state)
     label(state.cover, state.spin, NIGHT_LABEL)
     if (sunny) plate(plates.pink, light.glow * PINK_GLOW)
     if (light.sunPatch > 0f) lit(light, sunny) { litRoom(plates, state, sunny) }
@@ -107,33 +144,72 @@ private fun DrawScope.room(plates: Plates, state: SceneState) {
 private fun DrawScope.litRoom(plates: Plates, state: SceneState, sunny: Boolean) {
     plate(plates.weather[state.sky] ?: plates.pink)
     if (sunny) plate(plates.gold, state.light.gold)
+    drawSleeve(plates, state)
     label(state.cover, state.spin, 1f)
-    if (state.sky == Sky.RAIN) rainShadows(plates.rain, state.seconds)
+    if (state.sky == Sky.RAIN) rainShadows(plates, state.sleeve, state.seconds)
+}
+
+private fun DrawScope.drawSleeve(plates: Plates, state: SceneState) {
+    val spot = state.sleeve ?: return
+    val assets = plates.sleeve ?: return
+    sleeveCover(spot, assets, state.cover)
 }
 
 /**
- * Most drop shadows stay still; a few run toward the window in jerks, leaving droplets that fade.
- * Everything is kept to the sunlit patch and multiplied on the light.
+ * Most drop shadows are baked in true 3D perspective on the rainy plate; a few moving drops run in jerks,
+ * leaving droplets that fade. Horizontal surfaces run up-left; a vertical sunlit sleeve runs downward.
  */
-private fun DrawScope.rainShadows(rain: Rain, seconds: Float) {
+private fun DrawScope.rainShadows(plates: Plates, spot: SleeveSpot?, seconds: Float) {
+    val horizSun = plates.sleeve?.rainSun?.takeIf { spot?.rain == SleeveRain.HORIZONTAL }
+    drawRainLayer(RainRunners.at(seconds), RainRunner.RUN_DEGREES, plates.rainPatch, horizSun)
+    val vertSun = plates.sleeve?.rainSun?.takeIf { spot?.rain == SleeveRain.VERTICAL } ?: return
+    drawRainLayer(RainRunners.verticalAt(seconds), RainRunner.VERTICAL_DEGREES, vertSun, null)
+}
+
+private fun DrawScope.drawRainLayer(
+    runners: List<DropShadow>,
+    angle: Float,
+    patch: ImageBitmap,
+    extraPatch: ImageBitmap?,
+) {
     val bounds = Rect(0f, 0f, PLATE_W, PLATE_H)
     drawContext.canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.Multiply })
-    drawRect(ShaderBrush(ImageShader(rain.drops, TileMode.Repeated, TileMode.Repeated)), size = Size(PLATE_W, PLATE_H))
-    RainRunners.at(seconds).forEach { dropShadow(it) }
-    drawImage(rain.patch, dstSize = IntSize(PLATE_W.toInt(), PLATE_H.toInt()), blendMode = BlendMode.DstIn)
+    runners.forEach { dropShadow(it, angle) }
+    clipToPatches(patch, extraPatch)
     drawContext.canvas.restore()
 }
 
-/** A soft round shadow, drawn longer along the run while the drop is moving. */
-private fun DrawScope.dropShadow(drop: DropShadow) {
-    val core = DROP_SHADE.copy(alpha = drop.opacity)
-    val brush = Brush.radialGradient(0f to core, 0.55f to core.copy(alpha = drop.opacity * 0.7f), 1f to Color.Transparent,
-        center = Offset.Zero, radius = drop.radius * 1.6f)
+private fun DrawScope.clipToPatches(patch: ImageBitmap, extra: ImageBitmap?) {
+    val dst = IntSize(PLATE_W.toInt(), PLATE_H.toInt())
+    if (extra == null) {
+        drawImage(patch, dstSize = dst, blendMode = BlendMode.DstIn)
+        return
+    }
+    val bounds = Rect(0f, 0f, PLATE_W, PLATE_H)
+    drawContext.canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.DstIn })
+    drawImage(patch, dstSize = dst)
+    drawImage(extra, dstSize = dst)
+    drawContext.canvas.restore()
+}
+
+/** A fine optical cast drop shadow matching the window droplet size: soft core and subtle shadow ring. */
+private fun DrawScope.dropShadow(drop: DropShadow, angle: Float) {
+    val ring = DROP_SHADE.copy(alpha = drop.opacity * 0.55f)
+    val r = drop.radius * 0.85f
+    val brush = Brush.radialGradient(
+        0f to Color.Transparent,
+        0.28f to ring.copy(alpha = drop.opacity * 0.16f),
+        0.58f to ring,
+        0.85f to ring.copy(alpha = drop.opacity * 0.25f),
+        1f to Color.Transparent,
+        center = Offset.Zero,
+        radius = r,
+    )
     withTransform({
         translate(drop.x, drop.y)
-        rotate(RainRunner.RUN_DEGREES, Offset.Zero)
+        rotate(angle, Offset.Zero)
         scale(drop.stretch, 1f, Offset.Zero)
-    }) { drawCircle(brush, drop.radius * 1.6f, Offset.Zero) }
+    }) { drawCircle(brush, r, Offset.Zero) }
 }
 
 private val DROP_SHADE = Color(0xFF7A6152)

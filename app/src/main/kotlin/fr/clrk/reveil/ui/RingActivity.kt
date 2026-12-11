@@ -28,6 +28,7 @@ import fr.clrk.reveil.alarm.RingService
 import fr.clrk.reveil.alarm.RingState
 import fr.clrk.reveil.display.DayWeather
 import fr.clrk.reveil.display.MorningLight
+import fr.clrk.reveil.display.SleeveSpot
 import fr.clrk.reveil.ui.ring.MorningScene
 import fr.clrk.reveil.ui.ring.RingClock
 import fr.clrk.reveil.ui.ring.SceneState
@@ -74,6 +75,7 @@ internal fun RingScreen(
     now: LocalTime = LocalTime.now(),
     today: LocalDate = LocalDate.now(),
     elapsed: Duration? = null,
+    sleeve: SleeveSpot = remember(ui.startedAt) { SleeveSpot.forMorning(ui.startedAt) },
     send: (String) -> Unit,
 ) {
     val time = elapsed ?: rememberElapsed(ui.startedAt)
@@ -84,7 +86,7 @@ internal fun RingScreen(
             Box(Modifier.fillMaxSize()) {
                 val deck = rememberDeck(ui, time.toMillis(), slide, fixed = elapsed != null)
                 val sky = DayWeather.sceneOf(ui.weather)
-                val scene = SceneState(light, sky, deck.cover, deck.spin, deck.arm, time.toMillis() / MS_PER_SECOND)
+                val scene = SceneState(light, sky, deck.cover, deck.spin, deck.arm, time.toMillis() / MS_PER_SECOND, sleeve)
                 MorningScene(scene, Modifier.fillMaxSize())
                 val top = Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(top = 48.dp).alpha(light.text)
                 RingClock(now, today, ui.weather, top)
