@@ -45,7 +45,6 @@
 
         <activity
             android:name=".ui.RingActivity"
-            android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
             android:screenOrientation="portrait"

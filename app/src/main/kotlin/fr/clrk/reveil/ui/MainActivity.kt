@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.edit
 import androidx.compose.runtime.setValue
 import fr.clrk.reveil.alarm.RingService
+import fr.clrk.reveil.alarm.RingState
 import fr.clrk.reveil.app
 import fr.clrk.reveil.core.Alarm
 import fr.clrk.reveil.core.WakeInfo
@@ -80,6 +81,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (RingState.ui.value != null) {
+            startActivity(Intent(this, RingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        }
         resumed++
         refresh()
         upgrade.check() // each time the app comes to the front, so a new version shows right away
