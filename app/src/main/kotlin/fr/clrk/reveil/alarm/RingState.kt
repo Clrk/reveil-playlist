@@ -52,13 +52,20 @@ object RingState {
         val weather: DayWeather? = null,
         val change: RecordChange? = null,
         val previousCover: String? = null,
+        val trackTitle: String? = null,
+        val playlistTitle: String? = null,
     )
 
     val ui = kotlinx.coroutines.flow.MutableStateFlow<Ui?>(null)
 
     fun show(alarm: Alarm?, weather: DayWeather?) {
         val snooze = alarm?.let(::snoozeText) ?: Alarm.DEFAULT_SNOOZE_MINUTES.let { "$it min" }
-        ui.value = Ui(snooze, rampSeconds = alarm?.rampSeconds ?: Alarm.DEFAULT_RAMP_SECONDS, weather = weather)
+        ui.value = Ui(
+            snooze = snooze,
+            rampSeconds = alarm?.rampSeconds ?: Alarm.DEFAULT_RAMP_SECONDS,
+            weather = weather,
+            playlistTitle = alarm?.playlistTitle,
+        )
     }
 
     fun weather(day: DayWeather?) {
@@ -68,7 +75,10 @@ object RingState {
     /** The cover kept on the phone when there is one, so it shows offline; else the one online. */
     fun playing(source: WakeSource, stored: Uri? = null) {
         val track = (source as? WakeSource.Music)?.track
-        ui.value = ui.value?.copy(cover = stored?.toString() ?: track?.let(::coverOf))
+        ui.value = ui.value?.copy(
+            cover = stored?.toString() ?: track?.let(::coverOf),
+            trackTitle = track?.title,
+        )
     }
 
     /** The track is over (or failed): the record starts changing, keeping the old cover until it stops. */

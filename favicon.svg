@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
+  <defs>
+    <radialGradient id="bg" cx="54" cy="46" r="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#141B23"/>
+      <stop offset="1" stop-color="#05080A"/>
+    </radialGradient>
+    <radialGradient id="disc" cx="49.5" cy="47.4" r="26" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1C2025"/>
+      <stop offset="1" stop-color="#08090B"/>
+    </radialGradient>
+    <linearGradient id="sky" x1="0" y1="37" x2="0" y2="71" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#26304A"/>
+      <stop offset="0.36" stop-color="#8C6A82"/>
+      <stop offset="0.55" stop-color="#E7A07E"/>
+      <stop offset="0.6" stop-color="#F4BE7C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="54" cy="57.5" r="15" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#F6C68A" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#F6C68A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun" cx="54" cy="56" r="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE6B8"/>
+      <stop offset="1" stop-color="#F2B36C"/>
+    </radialGradient>
+    <clipPath id="label">
+      <circle cx="54" cy="54" r="17"/>
+    </clipPath>
+  </defs>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="url(#bg)"/>
+  <circle cx="54" cy="54" r="31" fill="url(#disc)"/>
+  <g fill="none" stroke="#EADBC8" stroke-width="0.6">
+    <circle cx="54" cy="54" r="21" stroke-opacity="0.08"/>
+    <circle cx="54" cy="54" r="24.5" stroke-opacity="0.1"/>
+    <circle cx="54" cy="54" r="28" stroke-opacity="0.08"/>
+    <circle cx="54" cy="54" r="30.6" stroke-opacity="0.22"/>
+  </g>
+  <g clip-path="url(#label)">
+    <rect x="36" y="36" width="36" height="36" fill="url(#sky)"/>
+    <circle cx="54" cy="57.5" r="15" fill="url(#glow)"/>
+    <circle cx="54" cy="57.5" r="7.6" fill="url(#sun)"/>
+    <rect x="36" y="57.5" width="36" height="16" fill="#2A1E22"/>
+    <rect x="36" y="57.5" width="36" height="0.8" fill="#FFD9A8" fill-opacity="0.9"/>
+    <path d="M41,60.7H67M44,63.7H64M47.5,66.7H60.5" stroke="#F2B36C" stroke-opacity="0.45" stroke-width="0.8"/>
+  </g>
+  <circle cx="54" cy="54" r="17" fill="none" stroke="#0A0C0E" stroke-width="0.9"/>
+  <circle cx="54" cy="54" r="1.2" fill="#7A4A2C"/>
+</svg>

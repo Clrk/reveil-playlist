@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Réveil Playlist</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="description" content="Un réveil, une playlist qui lit en aléatoire, un vinyle qui tourne.">
   <style>
     :root {
@@ -73,7 +74,8 @@
       border: 1px solid rgba(243, 234, 224, 0.18);
       box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
     }
-    .phone img {
+    .phone img,
+    .phone video {
       display: block;
       width: 100%;
       border-radius: 26px;
@@ -156,7 +158,9 @@
         <p class="req">Android 9 ou plus.</p>
       </div>
       <div class="phone">
-        <img src="docs/sonnerie.gif" alt="Aperçu du réveil avec pochette vinyle">
+        <video autoplay loop muted playsinline poster="docs/sonnerie-soleil.png" aria-label="Aperçu du réveil avec pochette vinyle">
+          <source src="docs/sonnerie.mp4" type="video/mp4">
+        </video>
       </div>
     </div>
 

@@ -3,6 +3,10 @@
 package fr.clrk.reveil.ui.ring
 
 import android.graphics.Matrix
+import android.graphics.Paint as AndroidPaint
+import android.graphics.Typeface
+import android.text.TextPaint
+import android.text.TextUtils
 import androidx.compose.runtime.Composable
 import androidx.core.graphics.withMatrix
 import androidx.compose.ui.geometry.Offset
@@ -24,6 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import fr.clrk.reveil.R
 import fr.clrk.reveil.display.CoverCrop
 import fr.clrk.reveil.display.SleeveSpot
+import fr.clrk.reveil.display.SleeveText
 
 /** Occlusion mask (turntable in front of the sleeve) and optional sunlit rain patch for one [SleeveSpot]. */
 internal class Sleeve(val mask: ImageBitmap, val rainSun: ImageBitmap?)
@@ -51,39 +56,80 @@ internal fun DrawScope.sleeveCover(spot: SleeveSpot, assets: Sleeve, label: Labe
     val bounds = Rect(0f, 0f, PLATE_W, PLATE_H)
     drawContext.canvas.saveLayer(bounds, Paint().apply { blendMode = BlendMode.Multiply })
     drawContext.canvas.saveLayer(bounds, Paint())
-    drawWarpedSleeve(spot, cover, label.blend)
+    drawWarpedSleeve(spot, cover, label.text, label.blend)
     drawImage(assets.mask, dstSize = IntSize(PLATE_W.toInt(), PLATE_H.toInt()), blendMode = BlendMode.DstIn)
     drawContext.canvas.restore()
     drawContext.canvas.restore()
 }
 
-private fun DrawScope.drawWarpedSleeve(spot: SleeveSpot, cover: Painter, alpha: Float) {
+private data class SleeveLayout(val artSize: Float, val left: Float, val top: Float, val ruleY: Float, val textBaseY: Float)
+
+private fun layoutOf(spot: SleeveSpot): SleeveLayout {
+    if (spot == SleeveSpot.LEFT_WALL) {
+        val size = SLEEVE_BOX * ART_FRACTION_LEFT
+        val top = SLEEVE_BOX * ART_TOP_BELOW_TEXT
+        return SleeveLayout(size, (SLEEVE_BOX - size) / 2f, top, top - SLEEVE_BOX * RULE_GAP, HEADER_TOP)
+    }
+    val size = SLEEVE_BOX * ART_FRACTION
+    val top = SLEEVE_BOX * ART_TOP
+    val ruleY = top + size + SLEEVE_BOX * RULE_GAP
+    return SleeveLayout(size, (SLEEVE_BOX - size) / 2f, top, ruleY, ruleY)
+}
+
+private fun DrawScope.drawWarpedSleeve(spot: SleeveSpot, cover: Painter, text: SleeveText?, alpha: Float) {
     drawContext.canvas.nativeCanvas.withMatrix(perspectiveOf(spot)) {
-        drawFramedArtwork(cover, alpha)
+        drawFramedArtwork(cover, text, layoutOf(spot), alpha)
     }
 }
 
-private fun DrawScope.drawFramedArtwork(cover: Painter, alpha: Float) {
-    val artSize = SLEEVE_BOX * ART_FRACTION
-    val left = (SLEEVE_BOX - artSize) / 2f
-    val top = SLEEVE_BOX * ART_TOP
-    clipRect(left, top, left + artSize, top + artSize) {
-        drawCoverSquare(cover, left, top, artSize, alpha)
+private fun DrawScope.drawFramedArtwork(cover: Painter, text: SleeveText?, layout: SleeveLayout, alpha: Float) {
+    clipRect(layout.left, layout.top, layout.left + layout.artSize, layout.top + layout.artSize) {
+        drawCoverSquare(cover, layout.left, layout.top, layout.artSize, alpha)
     }
     drawRect(
         color = Color(0xFF373430),
-        topLeft = Offset(left - 1f, top - 1f),
-        size = Size(artSize + 2f, artSize + 2f),
+        topLeft = Offset(layout.left - 1f, layout.top - 1f),
+        size = Size(layout.artSize + 2f, layout.artSize + 2f),
         alpha = alpha * 0.85f,
         style = Stroke(width = 1.6f),
     )
+    drawHairline(layout.left, layout.artSize, layout.ruleY, alpha)
+    if (text != null) drawSleeveTypography(text, layout.left, layout.textBaseY, layout.artSize, alpha)
+}
+
+private fun DrawScope.drawHairline(left: Float, artSize: Float, y: Float, alpha: Float) {
     drawLine(
         color = Color(0xFF6B655E),
-        start = Offset(left, top + artSize + SLEEVE_BOX * RULE_GAP),
-        end = Offset(left + artSize * 0.34f, top + artSize + SLEEVE_BOX * RULE_GAP),
-        strokeWidth = 1.4f,
+        start = Offset(left, y),
+        end = Offset(left + artSize * 0.28f, y),
+        strokeWidth = 1.3f,
         alpha = alpha * 0.65f,
     )
+}
+
+private fun DrawScope.drawSleeveTypography(
+    text: SleeveText,
+    left: Float,
+    ruleY: Float,
+    maxWidth: Float,
+    alpha: Float,
+) {
+    val canvas = drawContext.canvas.nativeCanvas
+    val titlePaint = sleeveTextPaint(TITLE_SIZE, Typeface.BOLD, TITLE_COLOR, alpha)
+    val title = TextUtils.ellipsize(text.title, titlePaint, maxWidth, TextUtils.TruncateAt.END).toString()
+    canvas.drawText(title, left, ruleY + TITLE_OFFSET, titlePaint)
+    val sub = text.subtitle ?: return
+    val subPaint = sleeveTextPaint(SUBTITLE_SIZE, Typeface.ITALIC, SUBTITLE_COLOR, alpha)
+    val subtitle = TextUtils.ellipsize(sub, subPaint, maxWidth, TextUtils.TruncateAt.END).toString()
+    canvas.drawText(subtitle, left, ruleY + SUBTITLE_OFFSET, subPaint)
+}
+
+private fun sleeveTextPaint(size: Float, style: Int, argb: Int, alpha: Float) = TextPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
+    textSize = size
+    typeface = Typeface.create(Typeface.SERIF, style)
+    color = argb
+    this.alpha = (255 * alpha).toInt().coerceIn(0, 255)
+    letterSpacing = 0.03f
 }
 
 private fun DrawScope.drawCoverSquare(cover: Painter, left: Float, top: Float, side: Float, alpha: Float) {
@@ -109,6 +155,15 @@ private fun quadOf(spot: SleeveSpot): FloatArray = when (spot) {
 }
 
 private const val SLEEVE_BOX = 300f
-private const val ART_FRACTION = 0.62f
-private const val ART_TOP = 0.12f
-private const val RULE_GAP = 0.055f
+private const val ART_FRACTION = 0.60f
+private const val ART_FRACTION_LEFT = 0.50f
+private const val ART_TOP = 0.085f
+private const val ART_TOP_BELOW_TEXT = 0.24f
+private const val HEADER_TOP = 16f
+private const val RULE_GAP = 0.042f
+private const val TITLE_SIZE = 16.5f
+private const val SUBTITLE_SIZE = 12f
+private const val TITLE_OFFSET = 21f
+private const val SUBTITLE_OFFSET = 38f
+private const val TITLE_COLOR = 0xFF23201D.toInt()
+private const val SUBTITLE_COLOR = 0xFF5A544C.toInt()
