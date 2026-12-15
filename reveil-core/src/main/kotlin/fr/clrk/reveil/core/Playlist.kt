@@ -20,7 +20,8 @@ value class PlaylistId(val value: String) {
     }
 }
 
-data class Track(val id: String, val title: String)
+/** [album] is known when the source gives it (YouTube Music, Spotify with the account), for the sleeve at ring time. */
+data class Track(val id: String, val title: String, val album: String? = null)
 
 /** Port to an extractor (NewPipeExtractor, yt-dlp...) listing the tracks of a playlist. */
 fun interface PlaylistSource {

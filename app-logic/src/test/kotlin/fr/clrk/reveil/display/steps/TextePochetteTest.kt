@@ -13,14 +13,17 @@ class TextePochetteWorld {
 class TextePochetteTest {
     @TestFactory
     fun scenarios() = FeatureRunner.run("features/texte-pochette.feature", ::TextePochetteWorld) {
+        step("on prépare le texte pour le morceau \"([^\"]*)\" de l'album \"([^\"]*)\" et la playlist \"([^\"]*)\"") {
+            (track, album, playlist) -> result = SleeveText.of(track, album, playlist)
+        }
         step("on prépare le texte pour le morceau \"([^\"]*)\" et la playlist \"([^\"]*)\"") { (track, playlist) ->
-            result = SleeveText.of(track, playlist)
+            result = SleeveText.of(track, null, playlist)
         }
         step("on prépare le texte pour le morceau \"([^\"]*)\" sans playlist") { (track) ->
-            result = SleeveText.of(track, null)
+            result = SleeveText.of(track, null, null)
         }
         step("on prépare le texte sans morceau et la playlist \"([^\"]*)\"") { (playlist) ->
-            result = SleeveText.of(null, playlist)
+            result = SleeveText.of(null, null, playlist)
         }
         step("le titre imprimé est \"([^\"]+)\"") { (expected) -> assertEquals(expected, result?.title) }
         step("le sous-titre imprimé est \"([^\"]+)\"") { (expected) -> assertEquals(expected, result?.subtitle) }

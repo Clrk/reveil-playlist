@@ -115,10 +115,11 @@ class SpotifyAccountWorld : SpotifyPlayer {
 object SpotifyPlayerPages {
     private const val PAGE = 50
 
-    fun track(song: String, artist: String): String {
+    fun track(song: String, artist: String, album: String? = null): String {
         val id = song.filter { it.isLetterOrDigit() }
         val artists = """{"items":[{"profile":{"name":"$artist"},"uri":"spotify:artist:1"}]}"""
-        val data = """{"__typename":"Track","name":"$song","artists":$artists,"uri":"spotify:track:$id"}"""
+        val albumOfTrack = album?.let { ""","albumOfTrack":{"name":"$it","uri":"spotify:album:1"}""" }.orEmpty()
+        val data = """{"__typename":"Track","name":"$song","artists":$artists$albumOfTrack,"uri":"spotify:track:$id"}"""
         return """{"itemV2":{"__typename":"TrackResponseWrapper","data":$data}}"""
     }
 
@@ -171,6 +172,10 @@ private fun StepRegistry<SpotifyAccountWorld>.trackSteps() {
         addPrivate(song, artist)
         addPrivate(song2, artist2)
     }
+    step("ma playlist privée contient $VALUE de $VALUE sur l'album $VALUE") { (song, artist, album) ->
+        addPrivateRaw(SpotifyPlayerPages.track(song, artist, album))
+    }
+    step("le titre $VALUE est de l'album $VALUE") { (title, album) -> assertEquals(album, tracks.single { it.title == title }.album) }
     step("ma playlist privée contient (\\d+) titres") { (count) -> repeat(count.toInt()) { addPrivate("Titre $it", "Artiste") } }
     step("ma playlist privée contient $VALUE de $VALUE, un épisode et un titre retiré") { (song, artist) ->
         addPrivate(song, artist)

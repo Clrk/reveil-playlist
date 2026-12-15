@@ -49,6 +49,10 @@ private fun fr.clrk.reveil.core.bdd.StepRegistry<AccountWorld>.libraryAndFallbac
     }
     step("YouTube Music renvoie la playlist \"([^\"]+)\"") { (file) -> tracks = YtMusicParser.tracks(fixture(file)) }
     step("ses morceaux sont \"([^\"]+)\"") { (titles) -> assertEquals(Formats.list(titles), tracks.map { it.title }) }
+    step("le morceau \"([^\"]+)\" est de l'album \"([^\"]+)\"") { (title, album) ->
+        assertEquals(album, tracks.single { it.title == title }.album)
+    }
+    step("le morceau \"([^\"]+)\" n'a pas d'album connu") { (title) -> assertEquals(null, tracks.single { it.title == title }.album) }
     step("le morceau \"([^\"]+)\" a l'identifiant \"([^\"]+)\"") { (title, id) ->
         assertEquals(id, tracks.single { it.title == title }.id)
     }

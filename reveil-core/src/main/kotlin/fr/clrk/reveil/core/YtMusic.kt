@@ -34,6 +34,8 @@ object YtMusicParser {
     private const val BROWSE_PREFIX = "VL"
     private const val UNKNOWN_TITLE = "Titre inconnu"
     private const val MAX_PAGES = 20
+    private const val ARTIST = " · "
+    private const val DETAILS = " • "
 
     fun library(json: String): List<PlaylistChoice> = renderers(json, "musicTwoRowItemRenderer").mapNotNull(::toChoice)
 
@@ -55,10 +57,14 @@ object YtMusicParser {
         return PlaylistChoice(id, runs(item["title"]), runs(item["subtitle"]), thumbnail = cover?.text("url"))
     }
 
+    /** « Titre · Artiste », as for Spotify: the artist is the second column, the album the third. */
     private fun toTrack(item: JsonObject): Track? {
         val videoId = item.text("playlistItemData", "videoId") ?: return null
-        val firstColumn = item["flexColumns"].objects().firstOrNull()
-        return Track(videoId, runs(firstColumn?.path("musicResponsiveListItemFlexColumnRenderer", "text")).ifBlank { UNKNOWN_TITLE })
+        val columns = item["flexColumns"].objects().map { runs(it.path("musicResponsiveListItemFlexColumnRenderer", "text")) }
+        val title = columns.firstOrNull().orEmpty().ifBlank { return Track(videoId, UNKNOWN_TITLE) }
+        val artist = columns.getOrNull(1).orEmpty().substringBefore(DETAILS).trim()
+        val album = columns.getOrNull(2)?.trim()?.ifEmpty { null }
+        return Track(videoId, if (artist.isEmpty()) title else "$title$ARTIST$artist", album)
     }
 
     private fun runs(element: JsonElement?): String =

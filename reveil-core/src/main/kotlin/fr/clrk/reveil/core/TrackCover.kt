@@ -14,6 +14,7 @@ import java.text.Normalizer
  * 1. Spotify tracks (`sp_<id>`) query Spotify's public oEmbed endpoint (no key, official square art).
  * 2. Other tracks (or oEmbed failure) search Deezer (500x500) then iTunes (600x600) with a cleaned title,
  *    verifying the result shares significant words with the query so unrelated art is never shown.
+ *    Only titles naming their artist are searched: a bare title ("Ensemble") exists by many artists.
  * 3. Falls back to [fallback] (YouTube thumbnail) when nothing matches or the network is unavailable.
  */
 class TrackCover(
@@ -30,8 +31,8 @@ class TrackCover(
     }
 
     private fun searchCover(query: String?): String? {
-        if (query == null) return null
-        val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+        if (query == null || parts(query).size < 2) return null
+        val encoded = URLEncoder.encode(query.replace('·', ' ').replace(SPACES, " "), StandardCharsets.UTF_8.name())
         return deezerCover(query, encoded) ?: itunesCover(query, encoded)
     }
 
@@ -67,20 +68,24 @@ class TrackCover(
             RegexOption.IGNORE_CASE,
         )
         private val SPACES = Regex("""\s+""")
+        private val SEPARATOR = Regex("""\s+[·–—-]\s+""")
         private val WORD = Regex("""[a-z0-9]+""")
         private val ACCENTS = Regex("""\p{InCombiningDiacriticalMarks}+""")
 
         internal fun cleanQuery(raw: String): String? {
-            val cleaned = NOISE.replace(raw, " ").replace('·', ' ').replace(SPACES, " ").trim()
+            val cleaned = NOISE.replace(raw, " ").replace(SPACES, " ").trim()
             return cleaned.takeIf { it.isNotEmpty() && !it.equals(UNKNOWN_TITLE, ignoreCase = true) }
         }
 
+        /** Title and artist must each be found: the same title by another artist is not this track. */
         internal fun matches(query: String, candidate: String): Boolean {
-            val queryWords = words(query)
-            if (queryWords.isEmpty()) return false
             val candidateWords = words(candidate).toSet()
-            return queryWords.count { it in candidateWords } * 2 >= queryWords.size
+            val parts = parts(query).map(::words).filter { it.isNotEmpty() }
+            return parts.size >= 2 && parts.all { part -> part.count { it in candidateWords } * 2 >= part.size }
         }
+
+        /** « Titre · Artiste » (Spotify) or « Artiste - Titre » (YouTube). */
+        private fun parts(query: String): List<String> = query.split(SEPARATOR)
 
         private fun words(text: String): List<String> {
             val normalized = ACCENTS.replace(Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD), "")

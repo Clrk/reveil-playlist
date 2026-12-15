@@ -93,7 +93,8 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
     private fun track(data: JsonObject): Track? {
         if (data.text("__typename") != "Track") return null
         val artists = data.at("artists").getValue("items").jsonArray.joinToString(", ") { it.jsonObject.at("profile").text("name") }
-        return Track(SpotifyMatching.PREFIX + data.text("uri").removePrefix(TRACK), "${data.text("name")} · $artists")
+        val album = (data["albumOfTrack"] as? JsonObject)?.text("name")
+        return Track(SpotifyMatching.PREFIX + data.text("uri").removePrefix(TRACK), "${data.text("name")} · $artists", album)
     }
 
     /** The player answers « me: null » to a session it no longer knows. */

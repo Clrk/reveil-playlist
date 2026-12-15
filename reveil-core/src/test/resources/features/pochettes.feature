@@ -4,6 +4,7 @@ Fonctionnalité: Vraies pochettes d'album pour les morceaux
   # - pour un morceau Spotify, via oEmbed Spotify (sans clé ni compte)
   # - sinon via Deezer, puis iTunes si Deezer ne trouve rien
   # - si rien ne correspond ou hors ligne, on garde la miniature de secours
+  # - sans artiste dans le titre, on ne cherche pas : un même titre existe chez d'autres artistes
 
   Scénario: Un morceau Spotify récupère sa pochette officielle via oEmbed
     Soit Spotify oEmbed renvoie "https://i.scdn.co/cover-get-lucky.jpg" pour le titre "2Foc5Q5nqNiosCNqttzHof"
@@ -25,13 +26,30 @@ Fonctionnalité: Vraies pochettes d'album pour les morceaux
   Scénario: Un résultat Deezer ou iTunes sans rapport avec le titre est ignoré au profit du secours
     Soit Deezer renvoie "Autre Chanson" de "Inconnu" avec la pochette "https://dzcdn.net/faux.jpg"
     Et iTunes renvoie "Rien à voir" de "Personne" avec la pochette "https://mzstatic.com/art/100x100bb.jpg"
-    Quand on cherche la pochette du morceau "yt3" nommé "Pluie forêt nuit 10 heures ASMR"
+    Quand on cherche la pochette du morceau "yt3" nommé "Pluie forêt nuit - 10 heures ASMR"
     Alors la pochette retenue est la miniature de secours "https://fallback/yt3.jpg"
 
-  Scénario: Un titre sans mot significatif ne valide pas un résultat au hasard
+  Scénario: Un titre sans artiste ne prend pas la pochette d'une chanson homonyme
+    Soit Deezer renvoie "Ensemble" de "GIMS" avec la pochette "https://dzcdn.net/gims.jpg"
+    Quand on cherche la pochette du morceau "yt7" nommé "Ensemble"
+    Alors la pochette retenue est la miniature de secours "https://fallback/yt7.jpg"
+    Et aucune requête réseau n'a été envoyée
+
+  Scénario: Le même titre chez un autre artiste est ignoré
+    Soit Deezer renvoie "Ensemble" de "GIMS" avec la pochette "https://dzcdn.net/gims.jpg"
+    Et iTunes ne répond rien
+    Quand on cherche la pochette du morceau "sp_ens" nommé "Ensemble · Aliocha"
+    Alors la pochette retenue est la miniature de secours "https://fallback/sp_ens.jpg"
+
+  Scénario: Le bon artiste avec un invité en plus garde sa pochette
+    Soit Deezer renvoie "Ensemble (feat. Charlotte Cardin)" de "Aliocha Schneider" avec la pochette "https://dzcdn.net/aliocha.jpg"
+    Quand on cherche la pochette du morceau "sp_ens" nommé "Ensemble · Aliocha Schneider"
+    Alors la pochette retenue est "https://dzcdn.net/aliocha.jpg"
+
+  Scénario: Un titre et un artiste sans mot significatif ne valident pas un résultat au hasard
     Soit Deezer renvoie "A" de "B" avec la pochette "https://dzcdn.net/court.jpg"
     Et iTunes ne répond rien
-    Quand on cherche la pochette du morceau "yt6" nommé "!!"
+    Quand on cherche la pochette du morceau "yt6" nommé "!! - ?"
     Alors la pochette retenue est la miniature de secours "https://fallback/yt6.jpg"
 
   Scénario: Un titre inconnu ou vide passe directement au secours sans appeler le réseau

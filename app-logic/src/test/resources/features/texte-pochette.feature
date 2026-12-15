@@ -1,7 +1,16 @@
 # language: fr
 Fonctionnalité: Texte imprimé sur la pochette de vinyle
   # Sous l'image carrée de la pochette, on imprime le titre du morceau et, quand on les connaît,
-  # l'artiste et le nom de la playlist ou de l'album.
+  # l'artiste et l'album. Sans album connu, le nom de la playlist le remplace.
+
+  Scénario: L'album remplace le nom de la playlist
+    Quand on prépare le texte pour le morceau "Papaoutai · Stromae" de l'album "Racine carrée" et la playlist "Réveil du lundi"
+    Alors le titre imprimé est "Papaoutai"
+    Et le sous-titre imprimé est "Stromae · Racine carrée"
+
+  Scénario: Un album vide laisse la place à la playlist
+    Quand on prépare le texte pour le morceau "Babydoll · Jamie Miller" de l'album " " et la playlist "Matin doux"
+    Alors le sous-titre imprimé est "Jamie Miller · Matin doux"
 
   Scénario: Titre YouTube avec nom de playlist
     Quand on prépare le texte pour le morceau "Veridis Quo" et la playlist "Discovery"
