@@ -17,6 +17,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
     lint {
         // Checked as the phone app targets it; a host app checks its own target.
         targetSdk = 36
@@ -36,4 +37,8 @@ dependencies {
     api("androidx.work:work-runtime-ktx:2.10.5")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     api("com.squareup.okhttp3:okhttp:5.1.0")
+
+    testImplementation("junit:junit:4.13.2")
+    // The ringing notification is built for real, on the JVM.
+    testImplementation("org.robolectric:robolectric:4.16")
 }

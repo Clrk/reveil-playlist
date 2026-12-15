@@ -34,6 +34,7 @@ tasks.register("gate") {
         ":app-logic:test", ":app-logic:koverVerify",
         ":reveil-youtube:test",
         ":reveil-ring:lintDebug", ":app:lintDebug",
+        ":reveil-ring:testDebugUnitTest", // the ringing notification (Robolectric)
         ":app:testDebugUnitTest", // the screens driven for real (Robolectric)
     )
 }
