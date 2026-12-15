@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -14,14 +15,20 @@ import org.robolectric.annotation.Config
 /** The newest Android that runs on the Java 17 of the checks. */
 private const val SDK = 35
 
+/** The host's ringing screen. */
+class RingScreen : Activity()
+
+/** The host's home screen, which the ringing notification must not open. */
+class HomeScreen : Activity()
+
 /** A host that only gives what the notification reads. */
 class NotificationHost : Application(), RingHost {
     override val alarms get() = unused()
     override val playlists get() = unused()
     override val streams get() = unused()
     override val downloads get() = unused()
-    override val ringScreen = Activity::class.java
-    override val homeScreen = Activity::class.java
+    override val ringScreen = RingScreen::class.java
+    override val homeScreen = HomeScreen::class.java
     override val notificationIcon = android.R.drawable.ic_lock_idle_alarm
     override val display get() = unused()
     override fun alarmsChanged() = Unit
@@ -45,7 +52,14 @@ class RingNotificationTest {
         val touch = notification.contentIntent
 
         assertNotNull("la notification ne s'ouvre pas au toucher", touch)
-        assertEquals(Activity::class.java.name, shadowOf(touch).savedIntent.component?.className)
+        assertEquals(RingScreen::class.java.name, shadowOf(touch).savedIntent.component?.className)
+    }
+
+    @Test
+    fun `téléphone verrouillé, la sonnerie s'affiche en plein écran`() {
+        val notification = context.ringNotification("Réveil", canSnooze = true)
+
+        assertSame(notification.contentIntent, notification.fullScreenIntent)
     }
 
     @Test
