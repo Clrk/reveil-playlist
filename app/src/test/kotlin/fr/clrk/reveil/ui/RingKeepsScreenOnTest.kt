@@ -22,6 +22,6 @@ class RingKeepsScreenOnTest {
 
         val flags = activity.window.attributes.flags
 
-        assertTrue(flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
+        assertTrue("FLAG_KEEP_SCREEN_ON absent", flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0)
     }
 }
