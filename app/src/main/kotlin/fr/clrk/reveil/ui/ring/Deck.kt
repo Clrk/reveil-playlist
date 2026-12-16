@@ -31,7 +31,7 @@ fun rememberDeck(ui: RingState.Ui, ms: Long, slide: Float, fixed: Boolean): Deck
     val spin = if (fixed) Turntable.angle(ms) else rememberSpin(speed)
     val cover = rememberAsyncImagePainter(ui.cover).takeIf { ui.cover != null }
     val previous = rememberAsyncImagePainter(ui.previousCover).takeIf { ui.previousCover != null }
-    val label = Label(cover, previous, change?.newCover(ms) ?: 1f, SleeveText.of(ui.trackTitle, ui.playlistTitle))
+    val label = Label(cover, previous, change?.newCover(ms) ?: 1f, SleeveText.of(ui.trackTitle, ui.album, ui.playlistTitle))
     return Deck(label, spin, if (slide > 0f) Tonearm.pose(slide) else riding(change, ms, spin, speed))
 }
 

@@ -53,6 +53,7 @@ object RingState {
         val change: RecordChange? = null,
         val previousCover: String? = null,
         val trackTitle: String? = null,
+        val album: String? = null,
         val playlistTitle: String? = null,
     )
 
@@ -78,6 +79,7 @@ object RingState {
         ui.value = ui.value?.copy(
             cover = stored?.toString() ?: track?.let(::coverOf),
             trackTitle = track?.title,
+            album = track?.album,
         )
     }
 

@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.StoredTrack
 import fr.clrk.reveil.core.Track
+import fr.clrk.reveil.core.refreshedBy
 import fr.clrk.reveil.alarm.ringHost
 import org.json.JSONObject
 import okhttp3.Request
@@ -22,7 +23,7 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
     /** The covers of the kept tracks, for the ringing screen offline. */
     val covers = CoverStore(dir, fetch)
 
-    fun tracks(): List<Track> = titles().filter { file(it.key).exists() }.map { Track(it.key, it.value) }
+    fun tracks(): List<Track> = titles().values.filter { file(it.id).exists() }
 
     fun file(track: Track) = file(track.id)
 
@@ -30,7 +31,15 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
         val temp = File(dir, "${track.id}.part")
         fetch.ranged(streamUrl, temp)
         temp.renameTo(file(track.id))
-        writeTitles(titles() + (track.id to track.title))
+        writeTitles(titles() + (track.id to track))
+    }
+
+    /** Kept tracks take the playlist's current titles and albums, e.g. with the artist now read: covers are searched with it. */
+    fun retitle(tracks: List<Track>) {
+        val fresh = tracks.associateBy { it.id }
+        val kept = titles()
+        val renamed = kept.mapValues { (id, track) -> fresh[id]?.let(track::refreshedBy) ?: track }
+        if (renamed != kept) writeTitles(renamed)
     }
 
     fun remove(id: String) {
@@ -53,17 +62,29 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
     private fun file(id: String) = File(dir, "$id.audio")
 
 
-    private fun titles(): Map<String, String> {
+    /** Each id gives the title, or { title, album } since albums are kept: older indexes still read. */
+    private fun titles(): Map<String, Track> {
         if (!index.exists()) return emptyMap()
         val json = JSONObject(index.readText())
-        return json.keys().asSequence().associateWith { json.getString(it) }
+        return json.keys().asSequence().associateWith { id ->
+            json.optJSONObject(id)?.let { Track(id, it.getString(TITLE), it.optString(ALBUM).ifEmpty { null }) }
+                ?: Track(id, json.getString(id))
+        }
     }
 
-    private fun writeTitles(titles: Map<String, String>) = index.writeText(JSONObject(titles).toString())
+    private fun writeTitles(tracks: Map<String, Track>) {
+        val json = JSONObject()
+        tracks.forEach { (id, track) -> json.put(id, JSONObject().put(TITLE, track.title).putOpt(ALBUM, track.album)) }
+        val temp = File(dir, "index.json.part")
+        temp.writeText(json.toString())
+        temp.renameTo(index)
+    }
 
     companion object {
         private const val PLAYED = "played"
         private const val KNOWN = "known"
+        private const val TITLE = "title"
+        private const val ALBUM = "album"
 
         private fun folder(context: Context, playlist: PlaylistId) = File(context.filesDir, "tracks/${playlist.value}")
 

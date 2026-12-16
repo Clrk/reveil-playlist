@@ -30,10 +30,14 @@ Fonctionnalité: Retrouver mes propres playlists YouTube Music grâce à ma conn
     Soit YouTube Music renvoie la bibliothèque "illisible.json"
     Alors mes playlists sont ""
 
+  # Chaque morceau garde son artiste (« Titre · Artiste », comme Spotify) : la pochette cherchée est celle du bon artiste.
   Scénario: Les morceaux d'une playlist privée sont lus avec ma connexion
     Soit YouTube Music renvoie la playlist "playlist.json"
-    Alors ses morceaux sont "Clair de lune, Gymnopédie No.1, Titre inconnu"
-    Et le morceau "Clair de lune" a l'identifiant "vid0000001"
+    Alors ses morceaux sont "Clair de lune · Debussy, Gymnopédie No.1 · Erik Satie & Alexandre Tharaud, Titre inconnu, Session live · Une chaîne"
+    Et le morceau "Clair de lune · Debussy" a l'identifiant "vid0000001"
+    Et le morceau "Gymnopédie No.1 · Erik Satie & Alexandre Tharaud" est de l'album "Gymnopédies"
+    Et le morceau "Clair de lune · Debussy" n'a pas d'album connu
+    Et le morceau "Session live · Une chaîne" n'a pas d'album connu
 
   Scénario: Connecté, mes playlists sont lues avec mon compte, sinon sans compte
     Soit la lecture avec mon compte échoue
@@ -47,7 +51,7 @@ Fonctionnalité: Retrouver mes propres playlists YouTube Music grâce à ma conn
 
   Scénario: Une longue playlist privée est lue en entier, page après page
     Soit YouTube Music renvoie la playlist "playlist.json" puis la suite "playlist-suite.json"
-    Alors ses morceaux sont "Clair de lune, Gymnopédie No.1, Titre inconnu, Ajouté hier"
+    Alors ses morceaux sont "Clair de lune · Debussy, Gymnopédie No.1 · Erik Satie & Alexandre Tharaud, Titre inconnu, Session live · Une chaîne, Ajouté hier"
     Et la suite a été demandée avec "suite"
 
   Scénario: La lecture page après page s'arrête même si YouTube Music boucle

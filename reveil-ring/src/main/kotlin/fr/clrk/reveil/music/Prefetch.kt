@@ -42,6 +42,7 @@ class PrefetchWorker(context: Context, params: WorkerParameters) : CoroutineWork
     /** Tracks kept too long are renewed like tracks already heard: only once a new one has arrived. */
     private suspend fun refresh(playlist: PlaylistId, cache: TrackCache, tracks: List<Track>): Result {
         val rules = applicationContext.ringHost.library
+        cache.retitle(tracks)
         val renew = cache.played() + rules.expired(cache.stored(), Instant.now())
         val plan = PrefetchPolicy.plan(tracks, cache.tracks(), renew, rules.tracks, Random.Default, cache.known())
         val stored = store(plan.download, cache)

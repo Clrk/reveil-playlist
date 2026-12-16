@@ -4,6 +4,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
@@ -93,7 +95,8 @@ class SpotifyLibrary(private val player: SpotifyPlayer) : PlaylistSource {
     private fun track(data: JsonObject): Track? {
         if (data.text("__typename") != "Track") return null
         val artists = data.at("artists").getValue("items").jsonArray.joinToString(", ") { it.jsonObject.at("profile").text("name") }
-        return Track(SpotifyMatching.PREFIX + data.text("uri").removePrefix(TRACK), "${data.text("name")} · $artists")
+        val album = ((data["albumOfTrack"] as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull?.ifBlank { null }
+        return Track(SpotifyMatching.PREFIX + data.text("uri").removePrefix(TRACK), "${data.text("name")} · $artists", album)
     }
 
     /** The player answers « me: null » to a session it no longer knows. */

@@ -29,6 +29,18 @@ Fonctionnalité: Retrouver ses playlists Spotify en se connectant
     Quand le réveil lit ma playlist privée
     Alors les titres lus sont "Babydoll · Jamie Miller" puis "Holocene · Bon Iver"
 
+  Scénario: L'album de chaque titre est lu avec le compte, pour la pochette du réveil
+    Soit ma playlist privée contient "Holocene" de "Bon Iver" sur l'album "Bon Iver, Bon Iver"
+    Quand le réveil lit ma playlist privée
+    Alors le titre "Holocene · Bon Iver" est de l'album "Bon Iver, Bon Iver"
+
+  Scénario: Un album sans nom n'empêche pas de lire la playlist
+    Soit ma playlist privée contient "Holocene" de "Bon Iver" sur un album sans nom
+    Et elle contient "Babydoll" de "Jamie Miller" sur un album au nom vide
+    Quand le réveil lit ma playlist privée
+    Alors le titre "Holocene · Bon Iver" n'a pas d'album
+    Et le titre "Babydoll · Jamie Miller" n'a pas d'album
+
   Scénario: Une longue playlist est lue page après page
     Soit ma playlist privée contient 130 titres
     Quand le réveil lit ma playlist privée

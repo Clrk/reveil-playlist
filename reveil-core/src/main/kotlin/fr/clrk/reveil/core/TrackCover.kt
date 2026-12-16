@@ -14,6 +14,7 @@ import java.text.Normalizer
  * 1. Spotify tracks (`sp_<id>`) query Spotify's public oEmbed endpoint (no key, official square art).
  * 2. Other tracks (or oEmbed failure) search Deezer (500x500) then iTunes (600x600) with a cleaned title,
  *    verifying the result shares significant words with the query so unrelated art is never shown.
+ *    Only titles naming their artist are searched: a bare title ("Ensemble") exists by many artists.
  * 3. Falls back to [fallback] (YouTube thumbnail) when nothing matches or the network is unavailable.
  */
 class TrackCover(
@@ -30,8 +31,8 @@ class TrackCover(
     }
 
     private fun searchCover(query: String?): String? {
-        if (query == null) return null
-        val encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
+        if (query == null || readings(query).isEmpty()) return null
+        val encoded = URLEncoder.encode(query.replace('·', ' ').replace(SPACES, " "), StandardCharsets.UTF_8.name())
         return deezerCover(query, encoded) ?: itunesCover(query, encoded)
     }
 
@@ -67,20 +68,41 @@ class TrackCover(
             RegexOption.IGNORE_CASE,
         )
         private val SPACES = Regex("""\s+""")
+        private const val ARTIST = " · "
+        private val DASH = Regex("""\s+[–—-]\s+""")
+        private val FEATURING = Regex("""\s*(?:,|&|\bfeat\.?|\bft\.?|\bwith\b|\bavec\b|\bx\b|\bet\b)\s*""", RegexOption.IGNORE_CASE)
         private val WORD = Regex("""[a-z0-9]+""")
         private val ACCENTS = Regex("""\p{InCombiningDiacriticalMarks}+""")
 
         internal fun cleanQuery(raw: String): String? {
-            val cleaned = NOISE.replace(raw, " ").replace('·', ' ').replace(SPACES, " ").trim()
+            val cleaned = NOISE.replace(raw, " ").replace(SPACES, " ").trim()
             return cleaned.takeIf { it.isNotEmpty() && !it.equals(UNKNOWN_TITLE, ignoreCase = true) }
         }
 
+        /**
+         * The song and one of its artists must each be found: the same title by another artist is not this track,
+         * but a result may name only the first of several artists.
+         */
         internal fun matches(query: String, candidate: String): Boolean {
-            val queryWords = words(query)
-            if (queryWords.isEmpty()) return false
-            val candidateWords = words(candidate).toSet()
-            return queryWords.count { it in candidateWords } * 2 >= queryWords.size
+            val found = words(candidate).toSet()
+            return readings(query).any { (song, artists) -> found.covers(words(song)) && artistsOf(artists).any { found.covers(it) } }
         }
+
+        /**
+         * The ways to read a title as (song, artists): « Titre · Artiste », the song cut before « - Remastered… »;
+         * else, or when the song itself is a YouTube « Artiste - Titre », both orders around the first dash.
+         */
+        private fun readings(query: String): List<Pair<String, String>> {
+            val song = query.substringBefore(ARTIST)
+            val artist = query.substringAfter(ARTIST, "")
+            val dashed = DASH.split(song, 2).takeIf { it.size == 2 }?.let { (a, b) -> listOf(b to a, a to b) }.orEmpty()
+            val dotted = if (artist.isEmpty()) emptyList() else listOf(DASH.split(song, 2).first() to artist)
+            return (dotted + dashed).filter { (s, a) -> words(s).isNotEmpty() && artistsOf(a).isNotEmpty() }
+        }
+
+        private fun artistsOf(artists: String): List<List<String>> = FEATURING.split(artists).map(::words).filter { it.isNotEmpty() }
+
+        private fun Set<String>.covers(part: List<String>) = part.count { it in this } * 2 >= part.size
 
         private fun words(text: String): List<String> {
             val normalized = ACCENTS.replace(Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD), "")

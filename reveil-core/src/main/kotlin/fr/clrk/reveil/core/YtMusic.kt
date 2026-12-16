@@ -34,6 +34,8 @@ object YtMusicParser {
     private const val BROWSE_PREFIX = "VL"
     private const val UNKNOWN_TITLE = "Titre inconnu"
     private const val MAX_PAGES = 20
+    private const val ARTIST = " · "
+    private const val DETAILS = " • "
 
     fun library(json: String): List<PlaylistChoice> = renderers(json, "musicTwoRowItemRenderer").mapNotNull(::toChoice)
 
@@ -55,14 +57,20 @@ object YtMusicParser {
         return PlaylistChoice(id, runs(item["title"]), runs(item["subtitle"]), thumbnail = cover?.text("url"))
     }
 
+    /**
+     * « Titre · Artiste », as for Spotify: the artist is the second column.
+     * The album is only a text linking to an album page: a video shows its views in that place.
+     */
     private fun toTrack(item: JsonObject): Track? {
         val videoId = item.text("playlistItemData", "videoId") ?: return null
-        val firstColumn = item["flexColumns"].objects().firstOrNull()
-        return Track(videoId, runs(firstColumn?.path("musicResponsiveListItemFlexColumnRenderer", "text")).ifBlank { UNKNOWN_TITLE })
+        val columns = item["flexColumns"].objects().map { runsOf(it.path("musicResponsiveListItemFlexColumnRenderer", "text")) }
+        val title = joined(columns.firstOrNull().orEmpty()).ifBlank { return Track(videoId, UNKNOWN_TITLE) }
+        val artist = joined(columns.getOrNull(1).orEmpty()).substringBefore(DETAILS).trim()
+        val album = album(columns.drop(1).flatten())
+        return Track(videoId, if (artist.isEmpty()) title else "$title$ARTIST$artist", album)
     }
 
-    private fun runs(element: JsonElement?): String =
-        (element as? JsonObject)?.get("runs").objects().mapNotNull { it.text("text") }.joinToString("")
+    private fun runs(element: JsonElement?): String = joined(runsOf(element))
 
     private fun JsonElement?.objects(): List<JsonObject> = (this as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
 
@@ -79,6 +87,17 @@ object YtMusicParser {
     }
 
 }
+
+private const val ALBUM_PREFIX = "MPRE"
+
+private fun runsOf(element: JsonElement?): List<JsonObject> =
+    ((element as? JsonObject)?.get("runs") as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+
+private fun joined(runs: List<JsonObject>): String = runs.mapNotNull { it.text("text") }.joinToString("")
+
+/** The album of a YouTube Music row: the first text linking to an album page. */
+private fun album(runs: List<JsonObject>): String? =
+    runs.firstOrNull { it.text("navigationEndpoint", "browseEndpoint", "browseId").orEmpty().startsWith(ALBUM_PREFIX) }?.text("text")
 
 private fun JsonObject.path(vararg keys: String): JsonElement? =
     keys.fold(this as JsonElement?) { current, key -> (current as? JsonObject)?.get(key) }
