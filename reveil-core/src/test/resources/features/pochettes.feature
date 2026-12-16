@@ -46,6 +46,26 @@ Fonctionnalité: Vraies pochettes d'album pour les morceaux
     Quand on cherche la pochette du morceau "sp_ens" nommé "Ensemble · Aliocha Schneider"
     Alors la pochette retenue est "https://dzcdn.net/aliocha.jpg"
 
+  Scénario: Un morceau à plusieurs artistes garde sa pochette quand le résultat ne nomme que le premier
+    Soit Deezer renvoie "Get Lucky" de "Daft Punk" avec la pochette "https://dzcdn.net/get-lucky.jpg"
+    Quand on cherche la pochette du morceau "yt8" nommé "Get Lucky · Daft Punk, Pharrell Williams & Nile Rodgers"
+    Alors la pochette retenue est "https://dzcdn.net/get-lucky.jpg"
+
+  Scénario: Une mention de version après le titre n'empêche pas de trouver la pochette
+    Soit Deezer renvoie "Creep" de "Radiohead" avec la pochette "https://dzcdn.net/creep.jpg"
+    Quand on cherche la pochette du morceau "yt9" nommé "Creep - Remastered 2011 · Radiohead"
+    Alors la pochette retenue est "https://dzcdn.net/creep.jpg"
+
+  Scénario: Une vidéo « Artiste - Titre » publiée par une chaîne trouve sa pochette
+    Soit Deezer renvoie "Papaoutai" de "Stromae" avec la pochette "https://dzcdn.net/papaoutai-500.jpg"
+    Quand on cherche la pochette du morceau "yt10" nommé "Stromae - Papaoutai (Official Video) · StromaeVEVO"
+    Alors la pochette retenue est "https://dzcdn.net/papaoutai-500.jpg"
+
+  Scénario: Un titre « Titre - Artiste » trouve aussi sa pochette
+    Soit Deezer renvoie "Papaoutai" de "Stromae" avec la pochette "https://dzcdn.net/papaoutai-500.jpg"
+    Quand on cherche la pochette du morceau "yt11" nommé "Papaoutai - Stromae"
+    Alors la pochette retenue est "https://dzcdn.net/papaoutai-500.jpg"
+
   Scénario: Un titre et un artiste sans mot significatif ne valident pas un résultat au hasard
     Soit Deezer renvoie "A" de "B" avec la pochette "https://dzcdn.net/court.jpg"
     Et iTunes ne répond rien

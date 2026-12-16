@@ -5,6 +5,7 @@ import androidx.core.content.edit
 import fr.clrk.reveil.core.PlaylistId
 import fr.clrk.reveil.core.StoredTrack
 import fr.clrk.reveil.core.Track
+import fr.clrk.reveil.core.refreshedBy
 import fr.clrk.reveil.alarm.ringHost
 import org.json.JSONObject
 import okhttp3.Request
@@ -36,7 +37,9 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
     /** Kept tracks take the playlist's current titles and albums, e.g. with the artist now read: covers are searched with it. */
     fun retitle(tracks: List<Track>) {
         val fresh = tracks.associateBy { it.id }
-        writeTitles(titles().mapValues { (id, track) -> fresh[id] ?: track })
+        val kept = titles()
+        val renamed = kept.mapValues { (id, track) -> fresh[id]?.let(track::refreshedBy) ?: track }
+        if (renamed != kept) writeTitles(renamed)
     }
 
     fun remove(id: String) {
@@ -72,7 +75,9 @@ class TrackCache(private val context: Context, playlist: PlaylistId) {
     private fun writeTitles(tracks: Map<String, Track>) {
         val json = JSONObject()
         tracks.forEach { (id, track) -> json.put(id, JSONObject().put(TITLE, track.title).putOpt(ALBUM, track.album)) }
-        index.writeText(json.toString())
+        val temp = File(dir, "index.json.part")
+        temp.writeText(json.toString())
+        temp.renameTo(index)
     }
 
     companion object {

@@ -89,9 +89,15 @@ class RingScreensTest {
 
     private fun paint(color: Color) = Paint().also { it.color = color }
 
-    private fun scene(sky: Sky, seconds: Float, arm: ArmPose, sleeve: SleeveSpot? = null) = paparazzi.settled {
+    private fun scene(
+        sky: Sky,
+        seconds: Float,
+        arm: ArmPose,
+        sleeve: SleeveSpot? = null,
+        text: SleeveText? = SleeveText("Veridis Quo", "Daft Punk · Discovery"),
+    ) = paparazzi.settled {
         val stage = MorningLight(60).at(Duration.ofMillis((seconds * 1000).toLong()))
-        val label = Label(thumbnail(), text = SleeveText("Veridis Quo", "Daft Punk · Discovery"))
+        val label = Label(thumbnail(), text = text)
         val state = SceneState(stage, sky, label, 35f, arm, seconds, sleeve)
         MorningScene(state, Modifier.fillMaxSize().background(Night.BG))
     }
@@ -104,6 +110,13 @@ class RingScreensTest {
 
     @Test
     fun platinePochetteGauche() = scene(Sky.FROST, 60f, Tonearm.pose(0f), SleeveSpot.LEFT_WALL)
+
+    /** « Artiste · Album » under the title, as read from YouTube Music or Spotify with the account. */
+    @Test
+    fun platinePochetteAvecAlbum() = scene(
+        Sky.CLEAR, 60f, Tonearm.pose(0f), SleeveSpot.RIGHT_WALL,
+        SleeveText.of("Ensemble · Aliocha Schneider", "Aliocha Schneider (Deluxe)", "Réveil du lundi"),
+    )
 
     @Test
     fun platineBrasSouleve() = scene(Sky.CLEAR, 60f, Tonearm.pose(0.3f))

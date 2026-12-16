@@ -23,6 +23,14 @@ value class PlaylistId(val value: String) {
 /** [album] is known when the source gives it (YouTube Music, Spotify with the account), for the sleeve at ring time. */
 data class Track(val id: String, val title: String, val album: String? = null)
 
+/** The kept track renamed as [fresh] reads it, unless [fresh] knows less: a read without account has no artist nor album. */
+fun Track.refreshedBy(fresh: Track): Track {
+    val title = if (ARTIST in title && ARTIST !in fresh.title) title else fresh.title
+    return Track(id, title, fresh.album ?: album)
+}
+
+private const val ARTIST = " · "
+
 /** Port to an extractor (NewPipeExtractor, yt-dlp...) listing the tracks of a playlist. */
 fun interface PlaylistSource {
     fun tracks(id: PlaylistId): List<Track>
