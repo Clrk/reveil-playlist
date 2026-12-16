@@ -62,13 +62,21 @@ internal fun DrawScope.sleeveCover(spot: SleeveSpot, assets: Sleeve, label: Labe
     drawContext.canvas.restore()
 }
 
-private data class SleeveLayout(val artSize: Float, val left: Float, val top: Float, val ruleY: Float, val textBaseY: Float)
+/** [aboveArt]: the text sits over the cover, so a one-line title starts a line lower to stay close to it. */
+private data class SleeveLayout(
+    val artSize: Float,
+    val left: Float,
+    val top: Float,
+    val ruleY: Float,
+    val textBaseY: Float,
+    val aboveArt: Boolean = false,
+)
 
 private fun layoutOf(spot: SleeveSpot): SleeveLayout {
     if (spot == SleeveSpot.LEFT_WALL) {
         val size = SLEEVE_BOX * ART_FRACTION_LEFT
         val top = SLEEVE_BOX * ART_TOP_BELOW_TEXT
-        return SleeveLayout(size, (SLEEVE_BOX - size) / 2f, top, top - SLEEVE_BOX * RULE_GAP, HEADER_TOP)
+        return SleeveLayout(size, (SLEEVE_BOX - size) / 2f, top, top - SLEEVE_BOX * RULE_GAP, HEADER_TOP, aboveArt = true)
     }
     val size = SLEEVE_BOX * ART_FRACTION
     val top = SLEEVE_BOX * ART_TOP
@@ -94,7 +102,7 @@ private fun DrawScope.drawFramedArtwork(cover: Painter, text: SleeveText?, layou
         style = Stroke(width = 1.6f),
     )
     drawHairline(layout.left, layout.artSize, layout.ruleY, alpha)
-    if (text != null) drawSleeveTypography(text, layout.left, layout.textBaseY, layout.artSize, alpha)
+    if (text != null) drawSleeveTypography(text, layout, alpha)
 }
 
 private fun DrawScope.drawHairline(left: Float, artSize: Float, y: Float, alpha: Float) {
@@ -107,21 +115,21 @@ private fun DrawScope.drawHairline(left: Float, artSize: Float, y: Float, alpha:
     )
 }
 
-private fun DrawScope.drawSleeveTypography(
-    text: SleeveText,
-    left: Float,
-    ruleY: Float,
-    maxWidth: Float,
-    alpha: Float,
-) {
+/** The title on up to two lines, ended by « … » when still too long, then the subtitle on one line. */
+private fun DrawScope.drawSleeveTypography(text: SleeveText, layout: SleeveLayout, alpha: Float) {
     val canvas = drawContext.canvas.nativeCanvas
+    val maxWidth = layout.artSize
     val titlePaint = sleeveTextPaint(TITLE_SIZE, Typeface.BOLD, TITLE_COLOR, alpha)
-    val title = TextUtils.ellipsize(text.title, titlePaint, maxWidth, TextUtils.TruncateAt.END).toString()
-    canvas.drawText(title, left, ruleY + TITLE_OFFSET, titlePaint)
+    val lines = text.titleLines({ titlePaint.measureText(it) <= maxWidth })
+    val baseY = layout.textBaseY + if (layout.aboveArt) (TITLE_LINES - lines.size) * TITLE_LINE else 0f
+    lines.forEachIndexed { i, line ->
+        val shown = TextUtils.ellipsize(line, titlePaint, maxWidth, TextUtils.TruncateAt.END).toString()
+        canvas.drawText(shown, layout.left, baseY + TITLE_OFFSET + i * TITLE_LINE, titlePaint)
+    }
     val sub = text.subtitle ?: return
     val subPaint = sleeveTextPaint(SUBTITLE_SIZE, Typeface.ITALIC, SUBTITLE_COLOR, alpha)
     val subtitle = TextUtils.ellipsize(sub, subPaint, maxWidth, TextUtils.TruncateAt.END).toString()
-    canvas.drawText(subtitle, left, ruleY + SUBTITLE_OFFSET, subPaint)
+    canvas.drawText(subtitle, layout.left, baseY + SUBTITLE_OFFSET + (lines.size - 1) * TITLE_LINE, subPaint)
 }
 
 private fun sleeveTextPaint(size: Float, style: Int, argb: Int, alpha: Float) = TextPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
@@ -158,12 +166,14 @@ private const val SLEEVE_BOX = 300f
 private const val ART_FRACTION = 0.60f
 private const val ART_FRACTION_LEFT = 0.50f
 private const val ART_TOP = 0.085f
-private const val ART_TOP_BELOW_TEXT = 0.24f
+private const val ART_TOP_BELOW_TEXT = 0.31f
 private const val HEADER_TOP = 16f
 private const val RULE_GAP = 0.042f
 private const val TITLE_SIZE = 16.5f
 private const val SUBTITLE_SIZE = 12f
 private const val TITLE_OFFSET = 21f
 private const val SUBTITLE_OFFSET = 38f
+private const val TITLE_LINE = 19f
+private const val TITLE_LINES = 2
 private const val TITLE_COLOR = 0xFF23201D.toInt()
 private const val SUBTITLE_COLOR = 0xFF5A544C.toInt()

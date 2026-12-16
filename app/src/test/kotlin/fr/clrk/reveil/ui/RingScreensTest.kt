@@ -118,6 +118,17 @@ class RingScreensTest {
         SleeveText.of("Ensemble · Aliocha Schneider", "Aliocha Schneider (Deluxe)", "Réveil du lundi"),
     )
 
+    private val longTitle = SleeveText.of(
+        "Il est cinq heures, Paris s'éveille (Remasterisé en 2017) · Jacques Dutronc", "Jacques Dutronc", null,
+    )
+
+    /** A long title goes on two lines, without its « (Remasterisé…) » mention. */
+    @Test
+    fun platineTitreLong() = scene(Sky.CLEAR, 60f, Tonearm.pose(0f), SleeveSpot.RIGHT_WALL, longTitle)
+
+    @Test
+    fun platineTitreLongGauche() = scene(Sky.CLEAR, 60f, Tonearm.pose(0f), SleeveSpot.LEFT_WALL, longTitle)
+
     @Test
     fun platineBrasSouleve() = scene(Sky.CLEAR, 60f, Tonearm.pose(0.3f))
 
