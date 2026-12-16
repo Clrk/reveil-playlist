@@ -87,3 +87,7 @@ Fonctionnalité: Texte imprimé sur la pochette de vinyle
   Scénario: Sans artiste connu, l'album s'affiche seul
     Quand on prépare le texte pour le morceau "Veridis Quo" de l'album "Discovery" et la playlist "Matin doux"
     Alors le sous-titre imprimé est "Discovery"
+
+  Scénario: Un single, dont l'album porte le nom du morceau, ne répète pas le titre
+    Quand on prépare le texte pour le morceau "Ensemble · Aliocha Schneider" de l'album "Ensemble" et la playlist "Réveil du lundi"
+    Alors le sous-titre imprimé est "Aliocha Schneider"

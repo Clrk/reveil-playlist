@@ -41,15 +41,19 @@ data class SleeveText(val title: String, val subtitle: String?) {
             val parts = cleanTrack.split("·", limit = 2).map { it.trim() }
             val title = parts[0].ifBlank { cleanTrack }
             val artist = parts.getOrNull(1)?.ifBlank { null }
-            val record = when (val disc = album.clean()) {
-                null -> playlistTitle.clean()
-                else -> disc.takeUnless { sameName(it, artist) }
-            }
+            val song = MENTIONS.replace(title, "").trim().ifEmpty { title }
+            val record = record(album.clean(), playlistTitle.clean(), artist, song)
             val subtitle = listOfNotNull(artist, record).joinToString(SEPARATOR).ifBlank { null }
-            return SleeveText(MENTIONS.replace(title, "").trim().ifEmpty { title }, subtitle)
+            return SleeveText(song, subtitle)
         }
 
-        /** A self-titled album (« Aliocha Schneider (Deluxe) » by Aliocha Schneider) says nothing more than the artist. */
+        /** The album, unless it repeats the artist or the song; the playlist when the album is unknown. */
+        private fun record(album: String?, playlist: String?, artist: String?, song: String): String? = when (album) {
+            null -> playlist
+            else -> album.takeUnless { sameName(it, artist) || sameName(it, song) }
+        }
+
+        /** A self-titled album (« Aliocha Schneider (Deluxe) ») or a single (« Ensemble ») says nothing more. */
         private fun sameName(album: String, artist: String?) = artist != null && key(album) == key(artist)
 
         private fun key(name: String) =
