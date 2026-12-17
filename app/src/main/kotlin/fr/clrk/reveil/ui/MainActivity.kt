@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
     private var editing by mutableStateOf<Alarm?>(null)
     private var creating by mutableStateOf<Alarm?>(null)
     private var choosingCity by mutableStateOf(false)
+
+    /** The city and tomorrow's weather, read again with the alarms: the screen only redraws on state it reads. */
+    private var weatherLine by mutableStateOf(WeatherLine())
     private val weather by lazy { WeatherRepository(this) }
     private var sharedLink by mutableStateOf("")
     private var announcement by mutableStateOf<String?>(null)
@@ -96,7 +99,10 @@ class MainActivity : ComponentActivity() {
         editing = Alarm.at(LocalTime.of(DEFAULT_HOUR, 0)).copy(label = "")
     }
 
-    private fun refresh() { alarms = app.alarms.list() }
+    private fun refresh() {
+        alarms = app.alarms.list()
+        weatherLine = WeatherLine(weather.places.place()?.name, weather.tomorrow())
+    }
 
     private fun changed() {
         refresh()
@@ -137,11 +143,11 @@ class MainActivity : ComponentActivity() {
         val next = WakeInfo.next(app.alarms.next(), ZonedDateTime.now())
         val skipped = alarms.mapNotNull { a -> WakeInfo.skipped(a, ZoneId.systemDefault())?.let { a.id to it } }.toMap()
         resumed.let { }
-        val city = weather.places.place()?.name
+        val city = weatherLine.city
         CompositionLocalProvider(LocalFlight provides remember { Flight() }) {
             Box(Modifier.fillMaxSize()) {
                 Crossfade(onboarded, label = "accueil") { done ->
-                    if (done) List(city, next, skipped)
+                    if (done) List(next, skipped)
                     else OnboardingScreen(permissions.steps(), city, listEvents::weather, ::finishOnboarding)
                 }
                 Editors()
@@ -152,8 +158,8 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun List(city: String?, next: WakeInfo.NextCard, skipped: Map<String, String>) {
-        val line = WeatherLine(city, weather.tomorrow())
+    private fun List(next: WakeInfo.NextCard, skipped: Map<String, String>) {
+        val line = weatherLine
         val live by SpotifyChecks.reports.collectAsState()
         val running = music.preparing(download, live)
         val progress = music.preparing(alarms, running)
