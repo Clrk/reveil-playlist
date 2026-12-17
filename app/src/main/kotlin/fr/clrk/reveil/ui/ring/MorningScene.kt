@@ -31,6 +31,7 @@ import fr.clrk.reveil.R
 import fr.clrk.reveil.display.ArmPose
 import fr.clrk.reveil.display.CoverCrop
 import fr.clrk.reveil.display.LightStage
+import fr.clrk.reveil.display.Platter
 import fr.clrk.reveil.display.DropShadow
 import fr.clrk.reveil.display.RainRunner
 import fr.clrk.reveil.display.RainRunners
@@ -42,7 +43,7 @@ import fr.clrk.reveil.display.SleeveText
 /** Plate size of the Gemini pictures, and the x the screen is centred on (the turntable). */
 internal const val PLATE_W = 572f
 internal const val PLATE_H = 1024f
-private const val FOCUS_X = 310f
+internal const val FOCUS_X = 310f
 
 /** The six pictures share one framing: night, then a lit picture per sky (sun = pink, then gold on top). */
 private class Plates(
@@ -319,3 +320,7 @@ private const val LABEL_Y = 660.6f
 private const val LABEL_R = 42.0f
 private const val LABEL_SQUASH = 0.52f
 private const val LABEL_TILT = 1.5f
+
+/** The whole record, a little wider than drawn so a fingertip on its edge still holds it. */
+private const val RECORD_R = 110f
+internal val RECORD = Platter(LABEL_X, LABEL_Y, RECORD_R, LABEL_SQUASH, LABEL_TILT)
