@@ -20,11 +20,19 @@ android {
     }
 
     buildTypes {
+        // The trial build has its own identity, so it installs next to the published app without replacing it.
+        debug { applicationIdSuffix = ".essai" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
+        }
+        // The trial build to pass around: small like the release, with the trial identity of the debug one.
+        create("essai") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".essai"
+            matchingFallbacks += "release"
         }
     }
     compileOptions {

@@ -31,6 +31,7 @@ import fr.clrk.reveil.R
 import fr.clrk.reveil.display.ArmPose
 import fr.clrk.reveil.display.CoverCrop
 import fr.clrk.reveil.display.LightStage
+import fr.clrk.reveil.display.Platter
 import fr.clrk.reveil.display.DropShadow
 import fr.clrk.reveil.display.RainRunner
 import fr.clrk.reveil.display.RainRunners
@@ -42,7 +43,7 @@ import fr.clrk.reveil.display.SleeveText
 /** Plate size of the Gemini pictures, and the x the screen is centred on (the turntable). */
 internal const val PLATE_W = 572f
 internal const val PLATE_H = 1024f
-private const val FOCUS_X = 310f
+internal const val FOCUS_X = 310f
 
 /** The six pictures share one framing: night, then a lit picture per sky (sun = pink, then gold on top). */
 private class Plates(
@@ -104,7 +105,8 @@ private fun plates(spot: SleeveSpot?): Plates {
 /**
  * What the room shows: today's [sky] lit to [light]; the record label is the track [cover] turned by [spin] degrees;
  * the tonearm follows [arm]; [seconds] since the ring started slides the rain drop shadows;
- * [sleeve] places a blank vinyl sleeve in the room (null = no sleeve) onto which the track cover is printed.
+ * [sleeve] places a blank vinyl sleeve in the room (null = no sleeve) onto which the track cover is printed;
+ * [press] is where a finger presses the record, in plate coordinates: the record gives a little under it.
  */
 data class SceneState(
     val light: LightStage,
@@ -114,6 +116,7 @@ data class SceneState(
     val arm: ArmPose,
     val seconds: Float = 0f,
     val sleeve: SleeveSpot? = null,
+    val press: Offset? = null,
 )
 
 /** The record label: the track [cover], set down in a fade over the [previous] one while [blend] goes 0 to 1. */
@@ -141,9 +144,10 @@ private fun DrawScope.room(plates: Plates, state: SceneState) {
     val sunny = state.sky == Sky.CLEAR
     plate(plates.night)
     drawSleeve(plates, state)
-    label(state.cover, state.spin, NIGHT_LABEL)
+    label(state.cover, state.spin, NIGHT_LABEL, lean(state.press))
     if (sunny) plate(plates.pink, light.glow * PINK_GLOW)
     if (light.sunPatch > 0f) lit(light, sunny) { litRoom(plates, state, sunny) }
+    state.press?.let { fingerShade(it) }
     tonearm(state.arm, light.sunPatch)
 }
 
@@ -151,7 +155,7 @@ private fun DrawScope.litRoom(plates: Plates, state: SceneState, sunny: Boolean)
     plate(plates.weather[state.sky] ?: plates.pink)
     if (sunny) plate(plates.gold, state.light.gold)
     drawSleeve(plates, state)
-    label(state.cover, state.spin, 1f)
+    label(state.cover, state.spin, 1f, lean(state.press))
     if (state.sky == Sky.RAIN) rainShadows(plates, state.sleeve, state.seconds)
 }
 
@@ -244,9 +248,9 @@ private fun DrawScope.plate(image: ImageBitmap, alpha: Float = 1f) =
     drawImage(image, dstSize = IntSize(PLATE_W.toInt(), PLATE_H.toInt()), alpha = alpha)
 
 /** The record label is an ellipse on the tilted platter: draw the cover in a circle, squashed and spun. */
-private fun DrawScope.label(label: Label, spin: Float, brightness: Float) {
+private fun DrawScope.label(label: Label, spin: Float, brightness: Float, lean: Offset) {
     withTransform({
-        translate(LABEL_X, LABEL_Y)
+        translate(LABEL_X + lean.x, LABEL_Y + lean.y)
         rotate(LABEL_TILT, Offset.Zero)
         scale(1f, LABEL_SQUASH, Offset.Zero)
         rotate(spin, Offset.Zero)
@@ -319,3 +323,7 @@ private const val LABEL_Y = 660.6f
 private const val LABEL_R = 42.0f
 private const val LABEL_SQUASH = 0.52f
 private const val LABEL_TILT = 1.5f
+
+/** The whole record, a little wider than drawn so a fingertip on its edge still holds it. */
+private const val RECORD_R = 110f
+internal val RECORD = Platter(LABEL_X, LABEL_Y, RECORD_R, LABEL_SQUASH, LABEL_TILT)

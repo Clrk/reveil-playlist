@@ -4,7 +4,12 @@ import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
 import fr.clrk.reveil.alarm.RingState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
@@ -14,6 +19,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import fr.clrk.reveil.display.ArmPose
 import fr.clrk.reveil.display.DayWeather
+import fr.clrk.reveil.display.Goodbye
 import fr.clrk.reveil.display.HalfDay
 import fr.clrk.reveil.display.MorningLight
 import fr.clrk.reveil.display.RecordChange
@@ -45,11 +51,53 @@ class RingScreensTest {
         time: Duration,
         snooze: String? = "10 min · encore 3 fois",
         sleeve: SleeveSpot = SleeveSpot.RIGHT_WALL,
+        leaving: RingLeaving? = null,
+        press: Offset? = null,
     ) = paparazzi.settled {
         val weather = sky?.let { DayWeather(HalfDay(it, 4), HalfDay(Sky.CLEAR, 11)) }
         val ui = RingState.Ui(snooze, weather = weather)
-        RingScreen(ui, LocalTime.of(7, 0), friday, time, sleeve) {}
+        RingScreen(ui, LocalTime.of(7, 0), friday, time, sleeve, leaving = leaving, press = press, door = RingDoor({}))
     }
+
+    private fun snoozed(ms: Long) = RingLeaving(Goodbye.SNOOZE, LocalTime.of(7, 10), ms)
+
+    /** The arm lifted at the confirmation: the buttons are gone, the room stays in daylight. */
+    @Test
+    fun arretBrasQuiSeLeve() = ring(Sky.CLEAR, Duration.ofSeconds(60), leaving = RingLeaving(Goodbye.STOP, ms = 500))
+
+    private fun stopped(ms: Long) = ring(Sky.CLEAR, Duration.ofSeconds(30), leaving = RingLeaving(Goodbye.STOP, ms = ms))
+
+    @Test
+    fun arretBonjour() = stopped(2600)
+
+    @Test
+    fun arretMeteoEnGrand() = stopped(4500)
+
+    @Test
+    fun arretMeteoQuiLaisseLaPlace() = stopped(6350)
+
+    @Test
+    fun arretBonneJournee() = stopped(7200)
+
+    @Test
+    fun arretPretALacher() = paparazzi.snapshot {
+        MaterialTheme(colorScheme = RingColors) {
+            Surface { Box(Modifier.padding(24.dp)) { SlideToStop(rememberHaptics(), start = 0.9f) {} } }
+        }
+    }
+
+    @Test
+    fun snoozeDisqueQuiRalentit() = ring(Sky.CLEAR, Duration.ofSeconds(60), leaving = snoozed(600))
+
+    @Test
+    fun snoozeSoleilQuiSeRecouche() = ring(Sky.CLEAR, Duration.ofSeconds(60), leaving = snoozed(1600))
+
+    @Test
+    fun snoozeATouteALHeure() = ring(Sky.CLEAR, Duration.ofSeconds(60), leaving = snoozed(3000))
+
+    /** A finger on the record: its soft shadow, and the label dipping towards it. */
+    @Test
+    fun doigtSurLeDisque() = ring(Sky.CLEAR, Duration.ofSeconds(60), press = Offset(360f, 675f))
 
     @Test
     fun sonnerieNuit() = ring(Sky.CLEAR, 0)
@@ -136,7 +184,7 @@ class RingScreensTest {
     fun sonnerieChangementDeDisque() = paparazzi.settled {
         val weather = DayWeather(HalfDay(Sky.CLEAR, 4), HalfDay(Sky.CLEAR, 11))
         val ui = RingState.Ui("10 min · encore 3 fois", weather = weather, change = RecordChange(60_000))
-        RingScreen(ui, LocalTime.of(7, 1), friday, Duration.ofMillis(61_000), SleeveSpot.RIGHT_WALL) {}
+        RingScreen(ui, LocalTime.of(7, 1), friday, Duration.ofMillis(61_000), SleeveSpot.RIGHT_WALL, door = RingDoor({}))
     }
 
     @Test

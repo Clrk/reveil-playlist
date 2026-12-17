@@ -7,6 +7,7 @@ import fr.clrk.reveil.core.Track
 import fr.clrk.reveil.core.WakeSource
 import fr.clrk.reveil.display.DayWeather
 import fr.clrk.reveil.display.RecordChange
+import fr.clrk.reveil.display.Tonearm
 import fr.clrk.reveil.weather.WeatherRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +27,15 @@ class RingScreen(private val context: Context) : RingDisplay {
 
     override fun playing(source: WakeSource, cover: Uri?) = RingState.playing(source, cover)
 
+    /** The first sound is ready: the needle goes down, and the sound must start when it touches. */
+    override fun landing(): Long {
+        val current = RingState.ui.value ?: return 0
+        val since = System.currentTimeMillis() - current.startedAt
+        val wait = Tonearm.landIn(since)
+        RingState.ui.value = current.copy(landedMs = since + wait)
+        return wait
+    }
+
     override fun ended() = RingState.ended()
 
     override fun started() = RingState.started()
@@ -41,7 +51,9 @@ class RingScreen(private val context: Context) : RingDisplay {
 /** What the lock-screen activity displays while ringing. */
 object RingState {
     /**
-     * [snooze] describes the snooze button, null once no snooze is left.
+     * [landedMs] is when the needle touches the record, in ms since [startedAt], which is when the music
+     * starts; null while the music is not ready and the arm waits over the record.
+     * [snooze] describes the snooze button, null once no snooze is left; [snoozeMinutes] is how long it lasts.
      * [startedAt] and [rampSeconds] drive the morning light; [weather] is today's forecast when known.
      */
     data class Ui(
@@ -55,6 +67,8 @@ object RingState {
         val trackTitle: String? = null,
         val album: String? = null,
         val playlistTitle: String? = null,
+        val snoozeMinutes: Int = Alarm.DEFAULT_SNOOZE_MINUTES,
+        val landedMs: Long? = Tonearm.START_MS,
     )
 
     val ui = kotlinx.coroutines.flow.MutableStateFlow<Ui?>(null)
@@ -66,6 +80,8 @@ object RingState {
             rampSeconds = alarm?.rampSeconds ?: Alarm.DEFAULT_RAMP_SECONDS,
             weather = weather,
             playlistTitle = alarm?.playlistTitle,
+            snoozeMinutes = alarm?.snoozeMinutes ?: Alarm.DEFAULT_SNOOZE_MINUTES,
+            landedMs = null,
         )
     }
 

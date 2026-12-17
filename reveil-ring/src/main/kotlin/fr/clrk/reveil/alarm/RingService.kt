@@ -16,11 +16,13 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import fr.clrk.reveil.core.Alarm
 import fr.clrk.reveil.core.RingCheck
 import fr.clrk.reveil.core.VolumeRamp
 import fr.clrk.reveil.core.WakeSession
+import fr.clrk.reveil.alarm.RingPitch.follow
 import fr.clrk.reveil.core.WakeSource
 import fr.clrk.reveil.music.PrefetchScheduler
 import kotlinx.coroutines.CoroutineScope
@@ -41,6 +43,9 @@ class RingService : Service() {
     private var session: WakeSession? = null
     private var loading: Job? = null
     private var ringingSince = 0L
+
+    /** Makes the first sound wait for the needle of the ringing screen. */
+    private val needle by lazy { NeedleStart(scope) { display } }
     /** Stops the last-resort sound, which plays outside ExoPlayer. */
     private var stopLastResort: (() -> Unit)? = null
 
@@ -49,13 +54,18 @@ class RingService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         wakeLock = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "reveil:ring")
-        player = ExoPlayer.Builder(this).build().apply {
+        // Prototype (hand on the record): the phone's own speed change is heard at once, Media3's only once
+        // the audio already buffered (250 to 750 ms) has played. Set PHONE_SPEED to false to compare.
+        val renderers = DefaultRenderersFactory(this).setEnableAudioTrackPlaybackParams(PHONE_SPEED)
+        player = ExoPlayer.Builder(this, renderers).build().apply {
             setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_ALARM).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
             addListener(PlayerEvents())
         }
+        scope.follow(player)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -127,7 +137,7 @@ class RingService : Service() {
             player.setMediaItem(MediaItem.fromUri(uri))
             player.repeatMode = Player.REPEAT_MODE_OFF
             player.prepare()
-            player.play()
+            needle.play(player)
         }
     }
 
@@ -139,14 +149,14 @@ class RingService : Service() {
         player.setMediaItem(MediaItem.fromUri(uri))
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.prepare()
-        player.play()
+        needle.play(player)
     }
 
     /** A track that fails or has no link is skipped; the core decides when to fall back. */
     private fun onFailure() {
         val session = session?.takeUnless { it.lastResort } ?: return
         session.onFailed()
-        if (session.lastResort) stopLastResort = LastResort.ring(this, host.fallbackSound) else playNext()
+        if (session.lastResort) stopLastResort = LastResort.ring(this, host.fallbackSound).also { needle.outside() } else playNext()
     }
 
     private inner class PlayerEvents : Player.Listener {
@@ -159,6 +169,7 @@ class RingService : Service() {
         }
 
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_READY) needle.ready(player)
             if (state == Player.STATE_ENDED && session?.current is WakeSource.Music) {
                 display.ended()
                 session?.onEnded()
@@ -195,6 +206,7 @@ class RingService : Service() {
         const val ACTION_DISMISS = "fr.clrk.reveil.DISMISS"
         private const val NOTIFICATION = 1
         private const val TICK_MS = 1_000L
+        private const val PHONE_SPEED = true
         internal const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
         fun start(context: Context, alarmId: String) = ContextCompat.startForegroundService(

@@ -39,8 +39,8 @@ import java.io.File
 import java.time.ZonedDateTime
 
 /** Wires the pure core to its Android adapters, and hosts the ringing library. */
-class ReveilApp : Application(), RingHost {
-    override lateinit var alarms: AlarmService
+open class ReveilApp : Application(), RingHost {
+    final override lateinit var alarms: AlarmService
         private set
 
     /** Each Spotify title checked once on YouTube Music, the answers kept on the phone. */
