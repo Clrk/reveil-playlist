@@ -46,9 +46,23 @@ jobs:
           "$apksigner" sign --ks reveil.jks --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" \
             --out reveil-playlist.apk app/build/outputs/apk/release/app-release.apk
           rm reveil.jks
+      # « Ce qui change » of this version, as the app shows it: the same words on GitHub, first, before the PR list.
+      - name: Notes
+        if: steps.version.outputs.new == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="Version $VERSION" '
+            /^Version / { on = ($0 == v); next }
+            !on || /^[[:space:]]*$/ { next }
+            /^(Nouveau|Corrigé)$/ { print "\n### " $0; next }
+            { print "- " $0 }
+          ' app-logic/src/main/resources/fr/clrk/reveil/display/nouveautes.txt > notes.md
+          cat notes.md
       - uses: softprops/action-gh-release@v2
         if: steps.version.outputs.new == 'true'
         with:
+          body_path: notes.md
           tag_name: v${{ steps.version.outputs.version }}
           target_commitish: ${{ github.sha }}
           files: reveil-playlist.apk

@@ -60,11 +60,13 @@ class MainActivity : ComponentActivity() {
     private val permissions by lazy { Permissions(this) }
     private val music by lazy { MusicNotes(this) }
     private val upgrade by lazy { Upgrade(Updater(this), lifecycleScope) }
+    private val changes by lazy { ChangesPanel(prefs, Updater(this).version) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         askNotifications()
         onboarded = prefs.getBoolean(ONBOARDED, false)
+        changes.check(onboarded, asked = savedInstanceState == null && intent.getBooleanExtra(ChangesPanel.ASKED, false))
         readShare(intent)
         refresh()
         if (savedInstanceState == null) music.checkStored()
@@ -79,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(ChangesPanel.ASKED, false)) changes.check(onboarded, asked = true)
         readShare(intent)
     }
 
@@ -150,6 +153,7 @@ class MainActivity : ComponentActivity() {
                     if (done) List(next, skipped)
                     else OnboardingScreen(permissions.steps(), city, listEvents::weather, ::finishOnboarding)
                 }
+                changes.Sheet(visible = onboarded)
                 Editors()
                 if (choosingCity) CityPicker(cities) { choosingCity = false; refresh() }
                 FlightOverlay()

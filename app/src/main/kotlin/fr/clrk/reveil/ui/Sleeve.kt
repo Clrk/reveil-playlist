@@ -75,7 +75,7 @@ private val PLACEHOLDER = Brush.linearGradient(listOf(Color(0xFF2B2233), Color(0
 
 /** Black vinyl: grooves, a faint sheen and the ember label. */
 @Composable
-private fun Disc(modifier: Modifier) {
+internal fun Disc(modifier: Modifier) {
     Canvas(modifier) {
         val r = size.minDimension / 2
         drawCircle(Color(0xFF1B1B1B), r)
