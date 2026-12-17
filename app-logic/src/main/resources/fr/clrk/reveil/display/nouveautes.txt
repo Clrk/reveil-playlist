@@ -1,3 +1,14 @@
+Version 0.9.24
+Nouveau
+Le bouton Snooze est plus grand.
+Pour arrêter, glissez jusqu'au bout et lâchez.
+Touchez le disque : la musique suit votre doigt.
+Après l'arrêt, l'écran vous dit bonjour et la météo.
+La platine fait de petits bruits et vibre.
+Corrigé
+Les touches de volume règlent le réveil.
+La ville choisie s'affiche tout de suite.
+
 Version 0.9.23
 Nouveau
 Le nom de l'album est écrit sur la pochette.
