@@ -21,7 +21,15 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.test { useJUnitPlatform() }
+// The notes test checks that the app's version has its « Ce qui change » written: read here from the app's build.
+val appVersion = rootProject.file("app/build.gradle.kts").readText()
+    .let { Regex("versionName = \"(.+)\"").find(it)?.groupValues?.get(1).orEmpty() }
+
+tasks.test {
+    useJUnitPlatform()
+    inputs.property("appVersion", appVersion)
+    systemProperty("app.version", appVersion)
+}
 
 kover.reports.verify.rule {
     minBound(95, kotlinx.kover.gradle.plugin.dsl.CoverageUnit.LINE)

@@ -18,9 +18,9 @@ data class UpdateBanner(val text: String, val button: String?) {
             Download.Failed -> UpdateBanner("Le téléchargement de la version $version a échoué", "Réessayer")
         }
 
-        /** Title and text of the notification shown once a new version is installed: touching it opens the app again. */
+        /** Title and text of the notification shown once a new version is installed: touching it shows what changed. */
         fun installed(version: String): Pair<String, String> =
-            "Face B est à jour" to "Version $version installée. Touchez pour ouvrir."
+            "Face B est à jour" to "Version $version installée. Touchez pour en savoir plus."
 
         /** The APK's name in the phone's Downloads folder. */
         fun fileName(version: String) = "reveil-playlist-$version.apk"
