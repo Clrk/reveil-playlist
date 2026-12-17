@@ -1,0 +1,19 @@
+Version 0.9.23
+Nouveau
+Le nom de l'album est écrit sur la pochette.
+Corrigé
+La pochette montre le bon artiste.
+
+Version 0.9.22
+Nouveau
+L'écran reste allumé pendant la musique.
+Corrigé
+La notification du réveil ouvre bien l'écran du réveil.
+
+Version 0.9.21
+Nouveau
+Les playlists se préparent plus vite.
+
+Version 0.9.20
+Nouveau
+Les vraies pochettes d'album s'affichent.

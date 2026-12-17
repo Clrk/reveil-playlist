@@ -27,7 +27,7 @@ object Releases {
     }
 
     /** Compares versions number by number: 0.10 comes after 0.9, and 0.9 is 0.9.0. */
-    private fun compare(a: String, b: String): Int {
+    internal fun compare(a: String, b: String): Int {
         val (x, y) = numbers(a) to numbers(b)
         val length = maxOf(x.size, y.size)
         return pad(x, length).zip(pad(y, length)) { m, n -> m.compareTo(n) }.firstOrNull { it != 0 } ?: 0

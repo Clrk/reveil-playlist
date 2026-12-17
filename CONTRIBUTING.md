@@ -22,6 +22,25 @@ Avant de coder quelque chose d'important, ouvrez une issue pour en parler : ça 
 
 La relecture regarde, dans l'ordre : le contexte, la justesse, la sécurité, les performances, la lisibilité, l'architecture, les tests. Répondez à chaque commentaire (corrigé, ou pourquoi pas) plutôt que de les résoudre en silence. La CI (`check.yml`) relance linters, tests et couverture sur chaque PR. La PR est fusionnée en *squash* quand la CI est verte et qu'une relecture l'a approuvée.
 
+## Écrire les nouveautés
+
+Après une mise à jour, l'app montre une fois le panneau « Ce qui change ». Ses phrases viennent de [`nouveautes.txt`](app-logic/src/main/resources/fr/clrk/reveil/display/nouveautes.txt), écrit à la main. La release GitHub reprend les mêmes phrases.
+
+```
+Version 0.9.24
+Nouveau
+Le panneau dit ce qui change.
+Corrigé
+La pochette montre le bon artiste.
+```
+
+- Chaque PR propose sa phrase dans sa description, à la rubrique « Phrase pour les nouveautés de l'app ». Le mainteneur les rassemble dans la PR de version.
+- Écrivez en FALC (facile à lire et à comprendre). Dites ce que la personne voit, pas ce que le code fait : « Les playlists se préparent plus vite. », pas « Télécharge l'audio avant les pochettes. »
+- Une phrase fait 60 caractères au plus. Elle commence par une majuscule et finit par un point. Elle vouvoie et n'a pas de tiret long. 5 phrases au plus par rubrique.
+- Pas de mot technique (cache, crash, bug, API, APK…). Ne nommez pas YouTube.
+
+Les tests (`./gradlew gate`) vérifient ces règles. Ils échouent aussi si la version de `app/build.gradle.kts` n'a pas ses nouveautés : une version ne sort pas sans elles. Un test ne sait pas dire si une phrase est claire : la relecture le vérifie.
+
 ## Architecture
 
 | Module | Rôle |

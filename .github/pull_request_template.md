@@ -6,6 +6,11 @@
 
 <!-- En quelques lignes, du point de vue de la personne qui se réveille. -->
 
+## Phrase pour les nouveautés de l'app
+
+<!-- Une phrase par changement visible, comme l'app la montrera après la mise à jour : courte, au vouvoiement,
+sans mot technique. Exemple : « Les playlists se préparent plus vite. » Rien si la personne ne voit aucune différence. -->
+
 ## Comment c'est testé
 
 - [ ] Scénario(s) `.feature` ajouté(s) ou modifié(s), vus en échec avant le code

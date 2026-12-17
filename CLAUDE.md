@@ -21,4 +21,4 @@ Appliquer aussi la skill `normes-code-thibault` (`.claude/skills/`). Si elle et 
 
 ## Docs utilisateur
 
-README et guide d'installation (`docs/INSTALLATION.md`) : en FALC (facile à lire et à comprendre), phrases courtes, concis.
+README, guide d'installation (`docs/INSTALLATION.md`) et nouveautés de l'app (`nouveautes.txt`, voir « Écrire les nouveautés » dans CONTRIBUTING) : en FALC (facile à lire et à comprendre), phrases courtes, concis.
