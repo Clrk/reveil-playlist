@@ -14,10 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -37,10 +40,12 @@ fun TimeWheel(time: LocalTime, onChange: (LocalTime) -> Unit, modifier: Modifier
 private fun Wheel(count: Int, value: Int, color: Color, rows: Int, onChange: (Int) -> Unit) {
     val start = remember { LAPS / 2 * count + value }
     val state = rememberLazyListState(start)
-    val centre by remember { derivedStateOf { state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > HALF_PX) 1 else 0 } }
-    LaunchedEffect(state.isScrollInProgress) {
-        if (!state.isScrollInProgress) onChange(state.firstVisibleItemIndex % count)
-    }
+    val half = with(LocalDensity.current) { ROW.toPx() / 2 }
+    val centre by remember { derivedStateOf { state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > half) 1 else 0 } }
+    val latest by rememberUpdatedState(onChange)
+    // The number in the middle is the one kept, at once, even while a flicked wheel still turns:
+    // « Enregistrer » tapped before it stops keeps what it shows.
+    LaunchedEffect(state) { snapshotFlow { centre % count }.collect { latest(it) } }
     LazyColumn(
         Modifier.height(ROW * rows).width(120.dp), state = state, flingBehavior = rememberSnapFlingBehavior(state),
         contentPadding = PaddingValues(vertical = ROW * (rows / 2)), horizontalAlignment = Alignment.CenterHorizontally,
@@ -61,5 +66,4 @@ private const val HOURS = 24
 private const val MINUTES = 60
 private const val LAPS = 200
 private const val VISIBLE = 5
-private const val HALF_PX = 60
 private val ROW = 74.dp
