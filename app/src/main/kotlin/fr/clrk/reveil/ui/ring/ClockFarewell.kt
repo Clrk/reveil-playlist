@@ -15,7 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -46,7 +50,7 @@ internal fun BoxScope.TimeFarewell(weather: DayWeather?, farewell: ClockFarewell
     weather?.let { Forecast(it, stage) }
     farewell.greeting?.let {
         val wish = Modifier.matchParentSize().wrapContentSize(unbounded = true).alpha(stage.wished)
-        Text(it.wish, wish, fontSize = 36.sp, color = CREAM, maxLines = 1, softWrap = false)
+        Text(it.wish, wish, fontSize = 36.sp, color = CREAM, maxLines = 1, softWrap = false, style = LIFTED)
     }
 }
 
@@ -73,10 +77,10 @@ private fun BoxScope.Forecast(day: DayWeather, stage: FarewellStage) {
 private fun Half(name: String, half: HalfDay, shown: Float) {
     Column(Modifier.alpha(shown), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(Modifier.graphicsLayer { translationY = RISE.toPx() * (1f - shown) }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(name, fontSize = 16.sp, color = CAPTION)
+            Text(name, fontSize = 16.sp, color = CAPTION, style = LIFTED)
             WeatherIcon(half.sky, ICON, Modifier.padding(top = 10.dp, bottom = 4.dp).size(84.dp))
         }
-        Text("${half.temperature}°", fontSize = 92.sp, fontWeight = FontWeight.Thin, color = CREAM)
+        Text("${half.temperature}°", fontSize = 92.sp, fontWeight = FontWeight.Thin, color = CREAM, style = LIFTED)
     }
 }
 
@@ -86,8 +90,14 @@ internal fun FarewellWords(farewell: ClockFarewell) {
     val stage = farewell.stage
     val words = farewell.greeting?.hello ?: "À tout à l'heure"
     val left = if (farewell.greeting == null) 1f else stage.time
-    Text(words, Modifier.alpha(stage.words * left), fontSize = 22.sp, color = CREAM)
+    Text(words, Modifier.alpha(stage.words * left), fontSize = 22.sp, color = CREAM, style = LIFTED)
 }
 
 private const val STAGGER = 1.5f
+
+/**
+ * The farewell words glide down the wall and may cross the sleeve on some screens: a soft dark shadow keeps
+ * them readable on the pale cardboard, and is lost in the dark wall everywhere else.
+ */
+private val LIFTED = TextStyle(shadow = Shadow(Color(0xF0000000), Offset(0f, 2f), blurRadius = 14f))
 private val RISE = 12.dp
