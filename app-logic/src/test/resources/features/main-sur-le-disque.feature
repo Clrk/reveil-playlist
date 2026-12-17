@@ -72,3 +72,10 @@ Fonctionnalité: La main sur le disque change la vitesse de la musique
     Alors passer de "350" à "10" degrés fait tourner de "20" degrés
     Et passer de "10" à "350" degrés fait tourner de "-20" degrés
     Et passer de "90" à "120" degrés fait tourner de "30" degrés
+
+  Scénario: Le disque s'enfonce un peu sous le doigt, et penche vers lui
+    Soit un disque de rayon "100" vu de biais, deux fois moins haut que large, centré en "300" "600"
+    Alors appuyé en "300" "600" le disque s'enfonce sans pencher
+    Et appuyé en "400" "600" le disque penche à droite
+    Et appuyé en "200" "600" le disque penche à gauche
+    Et appuyé en "300" "650" le disque s'enfonce plus qu'au centre

@@ -43,6 +43,9 @@ class RingService : Service() {
     private var session: WakeSession? = null
     private var loading: Job? = null
     private var ringingSince = 0L
+
+    /** Makes the first sound wait for the needle of the ringing screen. */
+    private val needle by lazy { NeedleStart(scope) { display } }
     /** Stops the last-resort sound, which plays outside ExoPlayer. */
     private var stopLastResort: (() -> Unit)? = null
 
@@ -134,7 +137,7 @@ class RingService : Service() {
             player.setMediaItem(MediaItem.fromUri(uri))
             player.repeatMode = Player.REPEAT_MODE_OFF
             player.prepare()
-            player.play()
+            needle.play(player)
         }
     }
 
@@ -146,14 +149,14 @@ class RingService : Service() {
         player.setMediaItem(MediaItem.fromUri(uri))
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.prepare()
-        player.play()
+        needle.play(player)
     }
 
     /** A track that fails or has no link is skipped; the core decides when to fall back. */
     private fun onFailure() {
         val session = session?.takeUnless { it.lastResort } ?: return
         session.onFailed()
-        if (session.lastResort) stopLastResort = LastResort.ring(this, host.fallbackSound) else playNext()
+        if (session.lastResort) stopLastResort = LastResort.ring(this, host.fallbackSound).also { needle.outside() } else playNext()
     }
 
     private inner class PlayerEvents : Player.Listener {
@@ -166,6 +169,7 @@ class RingService : Service() {
         }
 
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_READY) needle.ready(player)
             if (state == Player.STATE_ENDED && session?.current is WakeSource.Music) {
                 display.ended()
                 session?.onEnded()

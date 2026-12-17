@@ -20,9 +20,33 @@ object Tonearm {
     private const val LOWER_START = 0.88f
     private const val WARP_PX = 0.8f
     private const val WOBBLE = 0.3
+    private const val TOUCH = 0.05f
+
+    /** When the arm, come from its rest, is over the record and starts going down onto it. */
+    const val HOVER_MS = 1300L
 
     /** The start is the stop gesture played backwards. */
     fun start(elapsedMs: Long): ArmPose = pose(1f - elapsedMs.toFloat() / START_MS)
+
+    /**
+     * The needle touches the record when the music starts, never before. [sinceMs] after the ring started the
+     * music is ready: the time left before the needle touches, which is when the music must start. An arm
+     * still on its way finishes its move; one already waiting over the record just goes down.
+     */
+    fun landIn(sinceMs: Long): Long = maxOf(START_MS - sinceMs, START_MS - HOVER_MS)
+
+    /**
+     * The time on the start's own clock, [elapsedMs] after the ring started, for a needle that touches at
+     * [landedMs] (null: the music is not ready yet). The arm waits over the record for as long as the music
+     * does, so this clock stops at [HOVER_MS] and reaches [START_MS] exactly when the needle touches.
+     */
+    fun startClock(elapsedMs: Long, landedMs: Long?): Long {
+        val waiting = elapsedMs.coerceAtMost(HOVER_MS)
+        return if (landedMs == null) waiting else maxOf(elapsedMs - (landedMs - START_MS), waiting)
+    }
+
+    /** The needle is in the groove: the arm is down, over the record. */
+    fun plays(pose: ArmPose): Boolean = pose.lift < TOUCH && pose.swing < TOUCH
 
     /**
      * Height change of the stylus, in picture pixels, as it rides a slightly warped record at [angle] degrees:

@@ -33,6 +33,7 @@ class MainSurLeDisqueTest {
         }
         speedSteps()
         platterSteps()
+        leanSteps()
     }
 }
 
@@ -61,5 +62,20 @@ private fun StepRegistry<MainSurLeDisqueWorld>.platterSteps() {
     step("le point $NUMBER $NUMBER n'est pas sur le disque") { (x, y) -> assertFalse(platter.holds(x.toFloat(), y.toFloat())) }
     step("passer de $NUMBER à $NUMBER degrés fait tourner de $NUMBER degrés") { (from, to, turn) ->
         assertEquals(turn.toFloat(), Platter.turn(from.toFloat(), to.toFloat()), 0.01f)
+    }
+}
+
+private fun StepRegistry<MainSurLeDisqueWorld>.leanSteps() {
+    step("appuyé en $NUMBER $NUMBER le disque s'enfonce sans pencher") { (x, y) ->
+        val (across, down) = platter.lean(x.toFloat(), y.toFloat())
+        assertEquals(0f, across)
+        assertTrue(down > 0f, "down=$down")
+    }
+    step("appuyé en $NUMBER $NUMBER le disque penche à (droite|gauche)") { (x, y, side) ->
+        val across = platter.lean(x.toFloat(), y.toFloat()).first
+        assertTrue(if (side == "droite") across > 0f else across < 0f, "across=$across")
+    }
+    step("appuyé en $NUMBER $NUMBER le disque s'enfonce plus qu'au centre") { (x, y) ->
+        assertTrue(platter.lean(x.toFloat(), y.toFloat()).second > platter.lean(platter.x, platter.y).second)
     }
 }

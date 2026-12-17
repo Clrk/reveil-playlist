@@ -69,6 +69,12 @@ interface RingDisplay {
     /** [cover] is the cover kept on the device for this track, null when there is none (stream, or not fetched). */
     fun playing(source: WakeSource, cover: Uri?)
 
+    /**
+     * The first sound is ready to play. Returns the ms to wait before starting it, so that it starts when the
+     * host's needle touches its record; 0 for a host that draws no such thing.
+     */
+    fun landing(): Long = 0
+
     /** The track is over (or failed). */
     fun ended()
 

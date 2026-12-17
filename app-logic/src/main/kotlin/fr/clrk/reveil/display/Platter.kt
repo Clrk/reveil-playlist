@@ -18,6 +18,15 @@ data class Platter(val x: Float, val y: Float, val radius: Float, val squash: Fl
         return Math.toDegrees(atan2(fy, fx).toDouble()).toFloat().mod(Turntable.TURN)
     }
 
+    /**
+     * How far the record gives under a finger at the point, in picture pixels across and down: it sinks a
+     * little and dips towards the finger, the more so near its edge.
+     */
+    fun lean(px: Float, py: Float): Pair<Float, Float> {
+        val (fx, fy) = flat(px, py)
+        return fx / radius * LEAN to fy / radius * squash * LEAN + SINK
+    }
+
     /** The point as seen from straight above the record, relative to its centre. */
     private fun flat(px: Float, py: Float): Pair<Float, Float> {
         val turn = Math.toRadians(tilt.toDouble())
@@ -28,6 +37,8 @@ data class Platter(val x: Float, val y: Float, val radius: Float, val squash: Fl
 
     companion object {
         private const val HALF_TURN = Turntable.TURN / 2
+        private const val LEAN = 2.5f
+        private const val SINK = 1f
 
         /** Degrees the record turned between two finger angles, by the shortest way round. */
         fun turn(from: Float, to: Float): Float = (to - from + HALF_TURN).mod(Turntable.TURN) - HALF_TURN
