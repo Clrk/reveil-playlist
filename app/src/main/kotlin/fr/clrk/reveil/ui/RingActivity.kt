@@ -1,5 +1,6 @@
 package fr.clrk.reveil.ui
 
+import android.media.AudioManager
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -62,6 +63,8 @@ class RingActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The phone's sleep delay would darken the screen while the music still plays; the flag goes with the screen.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // The music plays on the alarm stream: the volume keys must turn that one, not the media volume.
+        volumeControlStream = AudioManager.STREAM_ALARM
         setContent {
             val ui by RingState.ui.collectAsStateWithLifecycle()
             // The screen outlives the ring by the time of its farewell: it keeps showing the last ring.
