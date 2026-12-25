@@ -1,14 +1,14 @@
 name: NewPipe
 
-# Every morning: checks that YouTube still works with the current NewPipeExtractor, and proposes
-# its latest release when there is one. A new release that passes the tests opens a pull request,
-# never merged automatically: it is published once someone has reviewed and merged it.
-# Anything that fails opens an issue instead.
+# Every morning, two separate questions:
+# 1. Does YouTube still work with the NewPipeExtractor of the published app? If not, an issue says so.
+# 2. Is there a newer NewPipeExtractor? If it passes the tests, a pull request proposes it, never merged
+#    automatically: it is published once someone has reviewed and merged it. If it does not, another issue
+#    says the update is stuck: that is not a YouTube outage (issue #50).
 # YouTube sometimes asks GitHub's servers to sign in ("confirm you're not a bot") or answers
 # "content not available" to them, because they are datacenter machines (issues #12 and #24):
-# phones are not concerned, so that answer is "unknown", not "broken". The test is retried once. Then no
-# issue is opened, and a new NewPipeExtractor is still proposed once the project tests pass:
-# keeping NewPipe up to date is the real repair.
+# phones are not concerned, so that answer is "unknown", not "broken". Then no issue is opened, and a new
+# NewPipeExtractor is still proposed once the project tests pass: keeping NewPipe up to date is the real repair.
 on:
   schedule:
     - cron: "17 4 * * *"
@@ -44,30 +44,45 @@ jobs:
           latest=$(gh api repos/TeamNewPipe/NewPipeExtractor/releases/latest --jq .tag_name)
           echo "current=$current" >> "$GITHUB_OUTPUT"
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
+      - name: YouTube still works with the published version
+        id: current
+        run: |
+          result=$(scripts/youtube-smoke.sh)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          if [ "$result" = "bot-check" ]; then
+            echo "::warning::YouTube a demandé aux serveurs GitHub de prouver qu'ils ne sont pas des robots : test impossible aujourd'hui (les téléphones ne sont pas concernés)."
+          fi
+      - name: Close the YouTube warning
+        if: steps.current.outputs.result == 'ok'
+        run: |
+          for number in $(gh issue list --state open --search "YouTube ne fonctionne plus in:title" --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "Le test quotidien passe : YouTube fonctionne avec NewPipeExtractor ${{ steps.versions.outputs.current }}, la version de l'app."
+          done
+      - name: Warn that YouTube is broken
+        if: steps.current.outputs.result == 'broken'
+        run: |
+          title="YouTube ne fonctionne plus avec NewPipeExtractor ${{ steps.versions.outputs.current }}"
+          if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
+            gh issue create --title "$title" --body "Le test quotidien a échoué : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Le réveil sonne quand même avec la sonnerie de secours, et l'app prévient l'utilisateur."
+          fi
       - name: Move to the latest NewPipeExtractor
         if: steps.versions.outputs.latest != steps.versions.outputs.current
         run: |
           sed -i "s/NewPipeExtractor:${{ steps.versions.outputs.current }}/NewPipeExtractor:${{ steps.versions.outputs.latest }}/" reveil-youtube/build.gradle.kts
-      - name: YouTube still works
-        id: smoke
+      - name: YouTube works with the latest version
+        id: update
+        if: steps.versions.outputs.latest != steps.versions.outputs.current
         run: |
-          smoke() { ./gradlew --no-daemon :reveil-youtube:test --tests '*YouTubeSmokeTest*' --rerun -Psmoke; }
-          # YouTube's refusals to GitHub's servers come and go: one more try a minute later.
-          if smoke || { sleep 60 && smoke; }; then
-            echo "result=ok" >> "$GITHUB_OUTPUT"
-          elif grep -rqsE 'SignInConfirmNotBotException|ContentNotAvailableException' reveil-youtube/build/test-results/test; then
-            echo "result=bot-check" >> "$GITHUB_OUTPUT"
-            echo "::warning::YouTube a demandé aux serveurs GitHub de prouver qu'ils ne sont pas des robots : test impossible aujourd'hui (les téléphones ne sont pas concernés)."
-          else
-            exit 1
-          fi
+          result=$(scripts/youtube-smoke.sh)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          [ "$result" = "ok" ] || [ "$result" = "bot-check" ]
       - name: Tests
         if: steps.versions.outputs.latest != steps.versions.outputs.current
         run: ./gradlew --no-daemon gate :app:assembleRelease
       - name: Propose the update for review
         if: steps.versions.outputs.latest != steps.versions.outputs.current
         env:
-          SMOKE: ${{ steps.smoke.outputs.result }}
+          SMOKE: ${{ steps.update.outputs.result }}
         run: |
           code=$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)
           name=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
@@ -91,16 +106,26 @@ jobs:
           gh pr create --base main --head "$branch" --title "NewPipeExtractor ${{ steps.versions.outputs.latest }}" --body "$body"
           # A pull request opened with this workflow's token does not start check.yml by itself.
           gh workflow run check.yml --ref "$branch"
-      - name: Close the warning
-        if: steps.smoke.outputs.result == 'ok'
+      - name: Close the update warning
         run: |
-          for number in $(gh issue list --state open --search "YouTube ne fonctionne plus in:title" --json number --jq '.[].number'); do
-            gh issue close "$number" --comment "Le test quotidien repasse : YouTube fonctionne de nouveau."
+          for number in $(gh issue list --state open --search "Mise à jour impossible vers NewPipeExtractor in:title" --json number --jq '.[].number'); do
+            gh issue close "$number" --comment "NewPipeExtractor ${{ steps.versions.outputs.latest }} passe les tests."
           done
-      - name: Warn
-        if: failure()
+      - name: Warn that the update is stuck
+        if: failure() && steps.versions.outputs.latest != steps.versions.outputs.current
+        env:
+          CURRENT: ${{ steps.current.outputs.result }}
         run: |
-          title="YouTube ne fonctionne plus avec NewPipeExtractor ${{ steps.versions.outputs.latest }}"
+          title="Mise à jour impossible vers NewPipeExtractor ${{ steps.versions.outputs.latest }}"
+          case "$CURRENT" in
+            ok) state="YouTube fonctionne toujours avec la version de l'app (${{ steps.versions.outputs.current }}) : les utilisateurs ne sont pas touchés." ;;
+            broken) state="YouTube ne fonctionne plus non plus avec la version de l'app (${{ steps.versions.outputs.current }}) : cette mise à jour est urgente." ;;
+            *) state="Le test n'a pas pu dire si YouTube fonctionne avec la version de l'app (${{ steps.versions.outputs.current }})." ;;
+          esac
           if [ -z "$(gh issue list --state open --search "$title in:title" --json number --jq '.[].number')" ]; then
-            gh issue create --title "$title" --body "Le test quotidien a échoué : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Le réveil sonne quand même avec la sonnerie de secours, et l'app prévient l'utilisateur."
+            gh issue create --title "$title" --body "La nouvelle version ne passe pas la compilation ou les tests : ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. $state"
           fi
+      # Last, so that a new version that repairs YouTube is still proposed above.
+      - name: Fail when the published version could not be proven to work
+        if: ${{ !cancelled() && (steps.current.outputs.result == 'broken' || steps.current.outputs.result == 'not-run') }}
+        run: exit 1
