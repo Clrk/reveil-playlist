@@ -72,7 +72,7 @@ L'extraction passe par [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipe
 ## Limites connues
 
 - La couche Android n'a que des captures d'écran automatisées (Paparazzi) : le reste se vérifie sur un téléphone (voir la recette ci-dessous).
-- YouTube change régulièrement son site. Chaque matin, le workflow [`newpipe.yml`](.github/workflows/newpipe.yml) teste l'app contre le vrai YouTube et propose la dernière version de NewPipeExtractor dès qu'elle sort : si les tests passent, une pull request attend d'être relue, et sa fusion publie la version que les téléphones proposent ; sinon une issue est ouverte. Dans l'app, un message prévient quand YouTube ne répond plus comme prévu, et la sonnerie de secours garantit que le réveil sonne quand même.
+- YouTube change régulièrement son site. Chaque matin, le workflow [`newpipe.yml`](.github/workflows/newpipe.yml) teste la version publiée de l'app contre le vrai YouTube, et ouvre l'issue « YouTube ne fonctionne plus » si elle échoue. Il essaie aussi la dernière version de NewPipeExtractor dès qu'elle sort : si les tests passent, une pull request attend d'être relue, et sa fusion publie la version que les téléphones proposent ; sinon il ouvre l'issue « Mise à jour impossible », qui ne veut pas dire que YouTube est en panne. Dans l'app, un message prévient quand YouTube ne répond plus comme prévu, et la sonnerie de secours garantit que le réveil sonne quand même.
 - Les alarmes ne sonnent pas entre un redémarrage et le premier déverrouillage du téléphone.
 
 ## Recette sur téléphone
