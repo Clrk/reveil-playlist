@@ -62,3 +62,11 @@ Fonctionnalité: Rappel avant le réveil et réveil sauté
     Quand je saute le prochain réveil de l'alarme "Boulot"
     Et j'annule le saut de l'alarme "Boulot"
     Alors la liste des alarmes est ""
+
+  Scénario: Sauter un réveil éteint ne change rien
+    Soit l'alarme "Boulot" à "07:30" répétée "lun,mar"
+    Et je désactive l'alarme "Boulot"
+    Quand je saute le prochain réveil de l'alarme "Boulot"
+    Et je réactive l'alarme "Boulot"
+    Alors l'alarme "Boulot" est programmée pour le "2026-11-16 07:30"
+    Et l'alarme "Boulot" n'indique aucun saut

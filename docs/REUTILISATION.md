@@ -33,7 +33,7 @@ dependencies {
 }
 ```
 
-Gradle remplace ces coordonnées par les modules du submodule. L'app hôte ajoute aussi `maven("https://jitpack.io")` à ses dépôts (NewPipeExtractor vient de JitPack).
+Gradle remplace ces coordonnées par les modules du submodule. L'app hôte ajoute aussi `maven("https://jitpack.io")` à ses dépôts (NewPipeExtractor vient de JitPack) et compile avec Kotlin 2.4 ou plus récent : NewPipeExtractor v0.27.2 est compilé avec Kotlin 2.5, illisible pour un compilateur plus ancien.
 
 ### YouTube : donner son propre client HTTP
 
@@ -99,7 +99,7 @@ L'app hôte active `coreLibraryDesugaring` (`com.android.tools:desugar_jdk_libs_
 
 ### Quels clients YouTube NewPipeExtractor utilise-t-il, et faut-il un PO token ?
 
-Lu dans NewPipeExtractor v0.27.1, la version actuelle du dépôt :
+Lu dans NewPipeExtractor v0.27.2, la version actuelle du dépôt :
 
 - **Les flux audio** viennent du client InnerTube **visionOS** (`fetchVisionOsClient`, `getVisionOsPlayerResponse`).
 - **Les métadonnées** de la vidéo viennent du client **WEB** (`getWebMetadataPlayerResponse`).

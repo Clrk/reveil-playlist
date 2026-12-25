@@ -13,7 +13,7 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 
 dependencies {
     api(project(":reveil-core"))
-    api("com.github.TeamNewPipe:NewPipeExtractor:v0.27.1")
+    api("com.github.TeamNewPipe:NewPipeExtractor:v0.27.2")
     api("com.squareup.okhttp3:okhttp:5.1.0")
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     testImplementation(testFixtures(project(":reveil-core")))

@@ -42,3 +42,9 @@ Fonctionnalité: Une bibliothèque locale réglée par l'app hôte
     Et le morceau "A" de "4" Mo est arrivé le "2026-12-01 21:00"
     Et le morceau "B" de "4" Mo est arrivé le "2026-12-02 21:00"
     Alors la bibliothèque ne retire rien
+
+  Scénario: Sans taille maximale, rien ne part
+    Soit les règles par défaut de la bibliothèque
+    Et le morceau "A" de "4000" Mo est arrivé le "2026-12-01 21:00"
+    Et le morceau "B" de "4000" Mo est arrivé le "2026-12-02 21:00"
+    Alors la bibliothèque ne retire rien
